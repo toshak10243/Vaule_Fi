@@ -164,7 +164,7 @@ go mod download
 
 Create a dedicated local development database and copy `server/.env.example` to `server/.env`. Configure a local database role, password and connection URL yourself. URL-encode reserved characters in the password, keep the file private and never commit your live credentials.
 
-> The Go API foundation (`cmd/api`, typed config, `pgxpool`, centralized error envelopes, safe logging, `/health/live` + `/health/ready`), Goose baseline migration, `sqlc` (`pgx/v5`) code generation, disposable-DB integration tests, `.github/workflows/server-ci.yml`, and `govulncheck` remediation (`No vulnerabilities found.`) are verified under `server/`. Authentication, mobile app, admin portal, and financial tables are not yet implemented.
+> The Go API foundation (`cmd/api`, typed config, `pgxpool`, centralized error envelopes, safe logging, `/health/live` + `/health/ready`), Goose baseline migration, `sqlc` (`pgx/v5`) code generation, disposable-DB integration tests, `.github/workflows/server-ci.yml` (remotely verified green), and `govulncheck` remediation (`No vulnerabilities found.`) are verified under `server/`. The Flutter `mobile/` P0 foundation (Brand Kit assets, light/dark theme, `GoRouter` boot/foundation shell, widget tests, and `.github/workflows/mobile-ci.yml`) is locally verified on branch `feat/mobile-foundation`. Authentication, admin portal, encrypted SQLCipher vault, and financial modules are not yet implemented.
 
 ### Pinned server CLI tools
 
