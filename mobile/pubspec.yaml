@@ -37,9 +37,16 @@ dependencies:
   flutter_riverpod: ^3.3.2
   go_router: ^17.5.0
   flutter_svg: ^2.3.0
+  drift: ^2.36.0
+  sqlite3: ^3.2.0
+  flutter_secure_storage: ^11.2.0
+  path_provider: ^2.1.5
+  path: ^1.9.1
 
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  integration_test:
     sdk: flutter
 
   # The "flutter_lints" package below contains a set of recommended lints to
@@ -62,6 +69,14 @@ flutter:
 
   assets:
     - assets/branding/
+
+# Configure native build hooks to bundle official upstream SQLCipher
+# (BSD-style license, AES-256-CBC + HMAC-SHA512 by default in SQLCipher 4)
+# via sqlite3 v3.x build hooks instead of EOL sqlcipher_flutter_libs.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlcipher
 
   # To add assets to your application, add an assets section, like this:
   # assets:
