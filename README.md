@@ -164,7 +164,32 @@ go mod download
 
 Create a dedicated local development database and copy `server/.env.example` to `server/.env`. Configure a local database role, password and connection URL yourself. URL-encode reserved characters in the password, keep the file private and never commit your live credentials.
 
-> The Go API foundation (`cmd/api`, typed config, `pgxpool`, centralized error envelopes, safe logging, `/health/live` + `/health/ready`), Goose baseline migration, `sqlc` (`pgx/v5`) code generation, disposable-DB integration tests, `.github/workflows/server-ci.yml`, and `govulncheck` remediation are verified on `main`. The Flutter `mobile/` P0 foundation (Brand Kit assets, light/dark theme, `GoRouter` boot/foundation shell, widget tests, and `.github/workflows/mobile-ci.yml`) is merged via PR #1 (`31b75a5`). The P0.04 encrypted local-storage spike (`drift 2.36.0` + upstream **SQLCipher `4.18.0 community`** via `sqlite3 3.5.2` build hook + `flutter_secure_storage 11.2.0`) is verified on host and physical Android device `I2302` on branch `feat/encrypted-local-storage` (iOS verification pending macOS/Xcode). Authentication, admin portal, and financial modules are not yet implemented.
+> On `main` (`73415d1`): Go API foundation, Goose baseline, `sqlc` (`pgx/v5`), `server-ci.yml`, `govulncheck` clean; Flutter `mobile/` Brand Kit foundation (PR #1) and upstream **SQLCipher `4.18.0 community`** encrypted local storage + Android Keystore two-process restart verification (PR #2; iOS pending macOS/Xcode). On branch `feat/p0-domain-admin-foundation`: **P0.05** pure Dart finance domain engine (`20/20` tests) and **P0.06** Next.js `admin-web/` foundation (`0` npm vulns) and `.github/workflows/admin-ci.yml`. Authentication, live financial tables, and production deployment are not yet implemented.
+
+### Native local development (no Docker required)
+
+- **Go API & PostgreSQL (`server/`):** ensure local PostgreSQL (`valufi_dev`) is running, copy `server/.env.example` → `server/.env`, then:
+  ```powershell
+  cd server
+  .\scripts\db.ps1 validate
+  .\scripts\db.ps1 status
+  go run ./cmd/api
+  ```
+- **Flutter mobile (`mobile/`):**
+  ```powershell
+  cd mobile
+  flutter pub get
+  flutter analyze
+  flutter test
+  ```
+- **Admin web (`admin-web/`):**
+  ```powershell
+  cd admin-web
+  npm ci
+  npm run dev
+  ```
+
+All three GitHub Actions workflows (`server-ci.yml`, `mobile-ci.yml`, `admin-ci.yml`) remain active independently; `server-ci.yml` runs against a disposable PostgreSQL CI service container. Never point automated tests or destructive migration commands at production databases.
 
 ### Pinned server CLI tools
 
