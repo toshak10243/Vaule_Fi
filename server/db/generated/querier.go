@@ -6,11 +6,17 @@ package db
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
+	ActivatePendingUser(ctx context.Context, arg ActivatePendingUserParams) (User, error)
+	CreatePendingUser(ctx context.Context, arg CreatePendingUserParams) (User, error)
 	DeleteServiceMetadata(ctx context.Context, key string) error
 	GetServiceMetadata(ctx context.Context, key string) (ServiceMetadatum, error)
+	GetUserByEmailNormalized(ctx context.Context, emailNormalized string) (User, error)
+	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 	UpsertServiceMetadata(ctx context.Context, arg UpsertServiceMetadataParams) (ServiceMetadatum, error)
 }
 
