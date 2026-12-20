@@ -228,7 +228,7 @@ Do not run prod migration/deploy without explicit authorization. CI format check
 
 | Phase | State | Evidence / blocker | Next issue |
 |---|---|---|---|
-| P0 | IN_PROGRESS | Go API skeleton (`server/`), typed config, `pgxpool`, safe logging, centralized errors, `/health/live` & `/health/ready`, Goose `v3.30.2` baseline migration + rollback verified on disposable DB, `sqlc v1.31.1` `pgx/v5` generated code + integration test, hardened `.github/workflows/server-ci.yml`, `govulncheck v1.11.0` clean (`No vulnerabilities found.`), root `AGENTS.md`, `.gitignore`, `server/.env.example` verified; Flutter/admin/SQLCipher pending | commit/push verified P0.02 (pending owner approval), then Flutter/admin skeletons & SQLCipher spike |
+| P0 | IN_PROGRESS | P0.01 done; P0.02 remotely verified (`Server CI` run `50655108171` `success`); P0.03 Flutter `mobile/` foundation (`com.valufi.valufi_app`), Brand Kit assets, Android/iOS icons, light/dark themes, GoRouter boot→foundation shell, tests, and `mobile-ci.yml` locally verified on `feat/mobile-foundation`; `server-ci.yml` bumped to `node24` actions (`checkout@v7`, `setup-go@v7`); SQLCipher spike, ledger prototype, and admin-web skeleton pending | commit/push `feat/mobile-foundation` (pending approval) & verify `mobile-ci.yml` + updated `server-ci.yml`, then P0.04 SQLCipher/key-wrapping spike |
 | P1 | NOT_STARTED | depends P0 | auth/security model migrations and minimal registration |
 | P2 | NOT_STARTED | depends encrypted DB/key proof | local money/journal tests |
 | P3 | NOT_STARTED | depends P2 | dashboard and target |
@@ -240,8 +240,8 @@ Do not run prod migration/deploy without explicit authorization. CI format check
 
 **Immediate first tickets (P0):**
 - [x] P0.01 Inventory/create monorepo and docs folders; preserve existing files. Decide root module names (`valufi/server` in `server/`), add root `.gitignore`, `server/.env.example`, and concise root `AGENTS.md`.
-- [x] P0.02 Verify Go toolchain, pin compatible server tool versions (`goose v3.30.2`, `sqlc v1.31.1`, `govulncheck v1.11.0`), health API, Goose migration roundtrip, `sqlc` generation, PostgreSQL integration test, and `.github/workflows/server-ci.yml`. *(Flutter, admin-web, Docker, and iOS/Android toolchain checks still pending.)*
-- [ ] P0.03 Import branded asset variants, theme and safe boot/routes; validate native icons and splash.
+- [x] P0.02 Verify Go toolchain, pin compatible server tool versions (`goose v3.30.2`, `sqlc v1.31.1`, `govulncheck v1.11.0`), health API, Goose migration roundtrip, `sqlc` generation, PostgreSQL integration test, and `.github/workflows/server-ci.yml`. **Remotely verified:** Server CI run `50655108171` (`success`) on commit `11309a7`.
+- [ ] P0.03 Import branded asset variants, theme and safe boot/routes; validate native icons and splash. *(Locally verified on `feat/mobile-foundation`: `mobile/` Flutter 3.38.5 / Dart 3.10.4, Brand Kit SVGs/PNGs, Android adaptive mipmaps, iOS `AppIcon.appiconset`, light/dark `ValuFiTheme`, `GoRouter` `/boot` → `/foundation`, `flutter analyze` clean, `flutter test` passed, `.github/workflows/mobile-ci.yml` created. Real-device splash/icon QA and remote CI pass pending.)*
 - [ ] P0.04 Implement/verify local encrypted DB plus key wrapping and migration spike on emulator/device; document threat-model limits.
 - [ ] P0.05 Define Money/Clock/date and balanced ledger pure unit tests; create PG migrations/sqlc baseline; no server finance schemas.
 - [ ] P0.06 CI and dev compose, test and record evidence, confirm auth/passkey/recovery architecture with owner.
@@ -268,7 +268,18 @@ Do not run prod migration/deploy without explicit authorization. CI format check
   - Remediated all 6 `govulncheck` findings via targeted upgrades (`go mod tidy`, `go mod verify` -> `all modules verified`): `golang.org/x/net` `v0.51.0 -> v0.64.0`, `github.com/quic-go/quic-go` `v0.59.0 -> v0.59.1`, plus MVS-required minimums `golang.org/x/crypto` `v0.48.0 -> v0.60.0`, `golang.org/x/sync` `v0.22.0 -> v0.25.0`, `golang.org/x/sys` `v0.41.0 -> v0.50.0`, `golang.org/x/text` `v0.41.0 -> v0.44.0`.
   - Hardened `.github/workflows/server-ci.yml`: added `persist-credentials: false` on `actions/checkout@v4` and untracked-file check (`git status --porcelain -- db/generated`) for `sqlc` consistency.
   - Verified: `sqlc generate`, `gofmt -l .` (clean), `go vet ./...` (exit 0), unit tests `PASS`, `go build -o bin/api.exe ./cmd/api` (exit 0), `govulncheck ./...` (`No vulnerabilities found.`, exit 0), and disposable DB (`valufi_ci_tmp_51771`) roundtrip (`validate` -> `up` -> `status` -> `down-to 0` -> `up`) + `TestPostgresIntegration_ReadinessAndSQLCBaseline` (`PASS 0.17s`), DB dropped cleanly.
-  - Remaining limitations: `go test -race` not run on Windows (configured on Linux runner in `server-ci.yml`); remote GitHub Actions execution pending commit/push approval.
+- 2026-12-20 — P0.02 remote CI verification (`server-ci.yml`):
+  - Committed and pushed as `11309a7da66dd3f8e3fafb46e9c4eaeb36302b90` (`11309a7`) on `main`.
+  - GitHub Actions **Server CI** run `50655108171` (https://github.com/toshak10243/Vaule_Fi/actions/runs/50655108171) completed with `success` across all steps (`postgres:18-alpine`, `gofmt`, `go vet`, Goose roundtrip, `sqlc` consistency, `go test -race` unit + integration, build, `govulncheck`).
+  - P0.02 marked remotely verified. Next mandatory task: **P0.03** (Flutter `mobile/` foundation, Brand Kit assets, light/dark theme, routing, splash, tests, and `mobile-ci.yml`).
+- 2026-12-20 — P0.03 Flutter foundation & `server-ci.yml` Node 24 update (branch `feat/mobile-foundation`):
+  - Updated `.github/workflows/server-ci.yml` from `actions/checkout@v4` / `actions/setup-go@v5` to `actions/checkout@v7` (`v7.0.1`, `node24`) / `actions/setup-go@v7` (`v7.1.0`, `node24`) to resolve Node.js 20 deprecation warnings.
+  - Created `mobile/` (`flutter create --org com.valufi --project-name valufi_app --platforms android,ios`), added `flutter_riverpod 3.3.2`, `go_router 17.5.0`, and `flutter_svg 2.3.0` only.
+  - Extracted Brand Kit assets from `Branding/ValuFi_Brand_Kit.zip`: `07_Flutter/assets/branding/` → `mobile/assets/branding/`, `06_Splash/` symbol PNGs → `mobile/assets/branding/native/`, `04_Android/mipmap-*` → `mobile/android/app/src/main/res/`, `05_iOS/AppIcon.appiconset/` → `mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/`. Updated `AndroidManifest.xml` label to `ValuFi`.
+  - Implemented feature-first `mobile/lib/`: `app/theme/` (`ValuFiColors`, `ValuFiSemanticColors`, `ValuFiTheme`, `themeModeProvider`), `app/router/app_router.dart`, `core/config/app_info.dart`, `core/widgets/valufi_logo.dart`, `features/boot/presentation/boot_screen.dart` (reduced-motion aware), `features/shell/presentation/foundation_home_screen.dart` (no fake balances/dead CTAs), and `main.dart`.
+  - Tightened `mobile/analysis_options.yaml`, added `mobile/test/widget_test.dart`, and created independent `.github/workflows/mobile-ci.yml` (`actions/checkout@v7`, `actions/setup-java@v5`, `subosito/flutter-action@v2` pinned to `3.38.5`, format/analyze/test/`flutter build apk --debug`).
+  - Verified locally: Flutter `3.38.5` / Dart `3.10.4`, `dart format --output=none --set-exit-if-changed lib test` (`0 changed`), `flutter analyze` (`No issues found!`), `flutter test` (`All tests passed!`, 2/2), `flutter build apk --debug` (`app-debug.apk` built in 94.2s), installed and launched cleanly on physical Android device `10BE5D0AF80007U` with zero `AndroidRuntime`/`flutter` crash logs.
+  - Pending: manual visual inspection of adaptive launcher icon clipping and light/dark splash on device, iOS icon/Xcode verification, Manrope font bundling, native splash plugin integration, PR merge approval, and remote CI verification. Next recommended task: merge PR after CI passes, then start **P0.04** (encrypted SQLCipher/key-wrapping spike).
 
 ## 7. Decisions, assumptions and open owner approvals [R-07]
 
