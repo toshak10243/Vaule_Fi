@@ -11,8 +11,8 @@
 | App | Flutter/Dart, Material foundation with custom design system; Android-first, iOS-compatible |
 | State / routing | Riverpod, GoRouter (central auth/vault route guards) |
 | HTTP / JSON | Dio, immutable typed DTOs (Freezed/json_serializable if useful); no finance API |
-| Local DB | Drift + SQLCipher-compatible native SQLite integration, tested on both platforms; migrations in Drift |
-| Keys and auth | OS Keystore/Keychain, Flutter secure-storage and local-auth/native bridge; prove actual key protection; no plaintext secrets or DB fallback |
+| Local DB | Drift (`2.36.0`) + `sqlite3` (`3.5.2`) with official upstream **SQLCipher (`4.18.0 community`)** via native build hook (`hooks: user_defines: sqlite3: source: sqlcipher`; BSD-style license; replaces EOL `sqlcipher_flutter_libs`). AES-256-CBC + HMAC-SHA512 verified on host and physical Android device `I2302`; fail-closed `PRAGMA cipher_version;` check; migrations in Drift |
+| Keys and auth | OS Keystore/Keychain via `flutter_secure_storage` (`11.2.0`: Android `resetOnError: false`, iOS `first_unlock_this_device`), CSPRNG 256-bit random DEK stored separately as 64-hex-char raw key; Android cloud backup & D2D transfer excluded via `allowBackup="false"`, `fullBackupContent="false"`, and `data_extraction_rules.xml`; never plaintext secrets or DB fallback |
 | Charts / motion | fl_chart or equivalent; Flutter built-in implicit animations/AnimationController; Rive/Lottie optional branded micro-interactions, license review, reduced motion |
 | Files / reporting | File picker/camera, encrypted local app-private storage, dart pdf + printing, platform share/save APIs; CSV |
 | Backups | Google OAuth + Drive API appDataFolder; encrypted versioned archive; optional user-selected encrypted file |
