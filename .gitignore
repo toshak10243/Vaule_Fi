@@ -32,12 +32,13 @@ mobile/android/local.properties
 mobile/ios/Flutter/Generated.xcconfig
 mobile/ios/Pods/
 
-# Node / Next.js admin-web (planned)
+# Node / Next.js admin-web
 admin-web/node_modules/
 admin-web/.next/
 admin-web/out/
 admin-web/dist/
 admin-web/coverage/
+*.tsbuildinfo
 
 # Local databases & encrypted test artifacts
 *.db

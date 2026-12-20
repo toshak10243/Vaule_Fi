@@ -6,10 +6,24 @@ package db
 
 import (
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type ServiceMetadatum struct {
 	Key       string    `json:"key"`
 	Value     string    `json:"value"`
 	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type User struct {
+	ID              pgtype.UUID        `json:"id"`
+	EmailNormalized string             `json:"email_normalized"`
+	EmailVerifiedAt pgtype.Timestamptz `json:"email_verified_at"`
+	Name            string             `json:"name"`
+	Status          string             `json:"status"`
+	LastLoginAt     pgtype.Timestamptz `json:"last_login_at"`
+	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
+	CreatedAt       time.Time          `json:"created_at"`
+	UpdatedAt       time.Time          `json:"updated_at"`
 }

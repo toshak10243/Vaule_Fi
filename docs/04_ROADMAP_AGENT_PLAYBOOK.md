@@ -228,8 +228,8 @@ Do not run prod migration/deploy without explicit authorization. CI format check
 
 | Phase | State | Evidence / blocker | Next issue |
 |---|---|---|---|
-| P0 | IN_PROGRESS | P0.01–P0.04 merged (`main` @ `73415d1`; PR #1 & PR #2 CI green; P0.03 visual QA & P0.04 iOS pending); **P0.05** pure finance domain engine (`20/20` tests + APK) and **P0.06** Next.js `admin-web/` foundation (`0` npm vulns, `npm ci`/format/lint/typecheck/test/build pass) + `.github/workflows/admin-ci.yml` locally verified on `feat/p0-domain-admin-foundation` (Docker/Compose removed per revised plan; native local dev adopted) | push `feat/p0-domain-admin-foundation`, open PR #3, verify all 3 CI workflows, then start **P1** |
-| P1 | NOT_STARTED | depends P0 | auth/security model migrations and minimal registration |
+| P0 | VERIFIED | PR #1 (`31b75a5`), PR #2 (`73415d1`), PR #3 (`1f3241e`) merged into `main`; `Server CI`, `Mobile CI`, and `Admin Web CI` passed. *(Outstanding platform QA preserved: P0.03 manual device icon/splash check, P0.04 iOS Keychain/SQLCipher verification pending macOS/Xcode.)* | P1 active |
+| P1 | IN_PROGRESS | **Module A** (`feat/identity-registration`): minimal passwordless `users` migration (`20261221000100`), `sqlc` queries, `internal/users` domain/service/repo, unit + concurrent PG integration tests, `govulncheck` clean. **Module B** (`feat/email-otp-verification`) queued to branch after Module A commit approval | approve Module A commit/PR #4, then branch Module B (`feat/email-otp-verification`) |
 | P2 | NOT_STARTED | depends encrypted DB/key proof | local money/journal tests |
 | P3 | NOT_STARTED | depends P2 | dashboard and target |
 | P4 | NOT_STARTED | depends P2/P3 query correctness | reports/PDF export |
@@ -243,8 +243,8 @@ Do not run prod migration/deploy without explicit authorization. CI format check
 - [x] P0.02 Verify Go toolchain, pin compatible server tool versions (`goose v3.30.2`, `sqlc v1.31.1`, `govulncheck v1.11.0`), health API, Goose migration roundtrip, `sqlc` generation, PostgreSQL integration test, and `.github/workflows/server-ci.yml`. **Remotely verified:** Server CI run `50655108171` (`success`) on commit `11309a7`.
 - [x] P0.03 Import branded asset variants, theme and safe boot/routes; validate native icons and splash. **Merged via PR #1 (`31b75a5`); Mobile CI (`50659068171`) and Server CI (`50659068092`) passed.** *(Manual visual QA of adaptive launcher icon clipping/splash on device and iOS Xcode icon cleanup remain noted.)*
 - [x] P0.04 Implement/verify local encrypted DB plus key wrapping and migration spike on emulator/device; document threat-model limits. **Merged via PR #2 (`73415d1`); Mobile CI (`50663113618`) passed.** Genuine SQLCipher `4.18.0 community` + Android Keystore + two-process restart (`PID 8723` → `9561`) verified on `I2302`. *(iOS Keychain/SQLCipher dylib remains pending macOS/Xcode.)*
-- [ ] P0.05 Define Money/Clock/date and balanced ledger pure unit tests; create PG migrations/sqlc baseline; no server finance schemas. *(Implemented & locally verified on `feat/p0-domain-admin-foundation`: `mobile/lib/core/finance/` + `finance_domain_test.dart`, `20/20` tests + debug APK pass; PG/sqlc baseline already verified in P0.02. Pending PR/remote CI.)*
-- [ ] P0.06 CI workflows and admin foundation, test and record evidence, confirm auth/passkey/recovery architecture with owner. *(Implemented & locally verified on `feat/p0-domain-admin-foundation`: `admin-web/` Next.js 16 + React 19 + Tailwind 4 + Vitest 5 (`0` vulns), `.github/workflows/admin-ci.yml`. Docker/Compose removed per updated owner plan — native local development & future direct VPS deployment adopted. Pending PR #3/remote CI & owner auth/recovery review.)*
+- [x] P0.05 Define Money/Clock/date and balanced ledger pure unit tests; create PG migrations/sqlc baseline; no server finance schemas. **Merged via PR #3 (`1f3241e`).**
+- [x] P0.06 CI workflows and admin foundation, test and record evidence, confirm auth/passkey/recovery architecture with owner. **Merged via PR #3 (`1f3241e`; `Admin Web CI` & `Mobile CI` passed).** *(Docker/Compose removed per owner plan; native local dev adopted.)*
 
 **Handoff log (append on each verified task):**
 - Initial: four specification files prepared; brand kit exists separately. No commands against actual app repo run. First task P0.01.
@@ -307,6 +307,16 @@ Do not run prod migration/deploy without explicit authorization. CI format check
   - **Revised plan:** Docker and Docker Compose are no longer required; removed uncommitted Docker-specific files (`infra/docker-compose.dev.yml`, `infra/.env.example`, `server/Dockerfile.dev`) and updated docs for native local development (Go, PostgreSQL, Flutter, Next.js) and future direct VPS deployment while keeping all three GitHub Actions workflows (including disposable PostgreSQL CI service in `server-ci.yml`).
   - Existing Go server verified unaffected: `go vet ./...`, `go test ./...` (`PASS`).
   - Next recommended step: open PR #3 for `feat/p0-domain-admin-foundation`, verify `admin-ci.yml`/`mobile-ci.yml`/`server-ci.yml` remotely, then begin **P1**.
+- 2026-12-21 — P0 complete (PR #3 merged, `main` @ `1f3241e`):
+  - **Admin Web CI** (`50665417482`) and **Mobile CI** (`50665417258`) passed on PR #3. Merged to `main` (`1f3241e`). Outstanding platform QA preserved: P0.03 manual device icon/splash check and P0.04 iOS Keychain/SQLCipher verification (macOS/Xcode).
+- 2026-12-21 — P1 Module A: Identity DB & Registration Foundation (branch `feat/identity-registration`):
+  - Added passwordless Goose migration `server/db/migrations/20261221000100_create_users_identity.sql` (`users` table with UUID PK, `email_normalized` UNIQUE, CHECK constraints incl. `active` requires `email_verified_at IS NOT NULL`, indexes on `status` and `created_at`; no password/PIN/finance/PII profile columns).
+  - Added `server/db/queries/users.sql`, regenerated `server/db/generated/` (`sqlc v1.31.1`).
+  - Added `server/internal/users/`: `model.go`, `normalize.go` (no dot/plus stripping, RFC `net/mail`, CSPRNG UUIDv4), `repository.go` (`sqlc`/`pgx/v5`), `service.go` (`RegisterPending` non-activating & race-safe, `ActivatePending` not yet exposed via HTTP).
+  - Added `*.tsbuildinfo` to root `.gitignore` (minor hygiene from PR #3).
+  - Added unit tests `server/internal/users/service_test.go` and disposable-DB integration tests `server/tests/users_integration_test.go`.
+  - Verified: `go mod verify`, `sqlc generate`, `gofmt -l .` (clean), `go vet ./...`, unit tests (`config`, `logging`, `server`, `users` `PASS`), `go build -o bin/api.exe ./cmd/api`, disposable DB roundtrip (`up` → `status` → `down-to 0` → `up` for `20261220000100` + `20261221000100`), integration tests (`PASS 0.597s`, DB dropped cleanly), `govulncheck ./...` (`No vulnerabilities found.`).
+  - Pending approval: commit/push Module A on `feat/identity-registration` (PR #4) so **Module B** (`feat/email-otp-verification`) can cleanly branch from verified Module A without mixing uncommitted work.
 
 ## 7. Decisions, assumptions and open owner approvals [R-07]
 
