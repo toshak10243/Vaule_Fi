@@ -38,6 +38,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
+          cache-dependency-path: |
+            mobile/android/**/*.gradle*
+            mobile/android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -59,4 +63,17 @@ jobs:
         run: flutter test
 
       - name: Build Android debug APK
-        run: flutter build apk --debug
+        run: |
+          for attempt in 1 2 3; do
+            echo "Android debug APK build attempt ${attempt}/3"
+            if flutter build apk --debug; then
+              exit 0
+            fi
+            if [ "${attempt}" -lt 3 ]; then
+              sleep_seconds=$((attempt * 20))
+              echo "Build failed (possible transient Maven Central HTTP 429). Retrying in ${sleep_seconds}s..."
+              sleep "${sleep_seconds}"
+            fi
+          done
+          echo "Android debug APK build failed after 3 attempts."
+          exit 1
