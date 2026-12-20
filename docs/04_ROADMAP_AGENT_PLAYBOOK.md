@@ -26,11 +26,12 @@ ValuFi (Value + Finance), tagline Value Your Money, is a premium public multi-us
 - Admin: PRD F10, ARCH A-04/A-06/A-07/A-10, UI U-09, phase P1/P8.
 - AI assistant: PRD F12, ARCH A-09, UI S55, phase P7.
 
-**Suggested root AGENTS.md pointer** (optional, keep short; do not duplicate this entire file):
+**Suggested root AGENTS.md pointer** (created at repo root; keep short and do not duplicate full specs):
 ```md
-# ValuFi agent instructions
+# ValuFi — Agent & Engineering Standards
 Read docs/04_ROADMAP_AGENT_PLAYBOOK.md sections R-01, R-02, R-05 and current phase R-06 first.
 Read only referenced sections of the other three docs for the requested task.
+Go backend directory is server/ (module valufi/server), not backend/.
 Financial data is local encrypted; no Supabase, no remote finance CRUD, no credential storage.
 Treat existing code/tests and approved decisions as reality. Ask before scope/security changes.
 Implement small tested increments; update phase status and report validation honestly.
@@ -195,14 +196,17 @@ Output: changed paths, tests run/results, blockers, updated phase board.
 
 **Context compression after completed task:** append only a concise durable handoff to R-06: phase/task, source paths, behavior verified, command results, open issues, next recommended ticket. Store large logs as test artifacts separately rather than duplicating here. If another agent resumes, read only this handoff + referenced source and relevant spec; not previous chat history. One master decision source prevents conflicting duplicated instructions. Keep current phase board accurate; mark done only after gate evidence, use NOT_STARTED/IN_PROGRESS/BLOCKED/VERIFIED. No estimated progress from code line counts.
 
+8. **Branching, CI/CD & release discipline:** work on short-lived feature branches (`feat/`, `fix/`, `docs/`, `chore/`), open focused PRs with passing relevant CI checks (`server-ci.yml`, `mobile-ci.yml`, `admin-ci.yml` planned independently with path filters). CI tests must use disposable test databases, never production. Never commit `.env` or secrets, never configure live production deployment without owner approval, and never run automatic Git commits/pushes. Staging deploys precede production; production requires explicit owner approval, pre-release migration validation, post-deploy health check, and rollback readiness.
+
 **Example commands** (from actual repo root after setup; adjust to scripts that exist):
 ```bash
-cd backend
-go fmt ./...
+cd server
+gofmt -l .
 go vet ./...
 go test ./...
 go test -race ./...
-# sqlc generate, goose status/up using approved dev database config
+go build ./cmd/...
+# sqlc generate, goose status/up using approved dev database config (never production)
 cd ../mobile
 dart format --set-exit-if-changed lib test
 flutter analyze
@@ -224,7 +228,7 @@ Do not run prod migration/deploy without explicit authorization. CI format check
 
 | Phase | State | Evidence / blocker | Next issue |
 |---|---|---|---|
-| P0 | NOT_STARTED | Brand kit provided; repo/environment not inspected as project | create/inventory monorepo, verify Go/Flutter/PostgreSQL toolchain |
+| P0 | IN_PROGRESS | Go API skeleton (`server/`), typed config, `pgxpool`, safe logging, centralized errors, `/health/live` & `/health/ready`, root `AGENTS.md`, `.gitignore`, `server/.env.example`, and unit/HTTP tests verified; Flutter/admin/SQLCipher/Goose/sqlc/CI workflows pending | add Goose migrations & `sqlc` baseline, then Flutter/admin skeletons and CI workflows |
 | P1 | NOT_STARTED | depends P0 | auth/security model migrations and minimal registration |
 | P2 | NOT_STARTED | depends encrypted DB/key proof | local money/journal tests |
 | P3 | NOT_STARTED | depends P2 | dashboard and target |
@@ -235,8 +239,8 @@ Do not run prod migration/deploy without explicit authorization. CI format check
 | P8 | NOT_STARTED | depends release scope completed and tested | release checklist |
 
 **Immediate first tickets (P0):**
-- [ ] P0.01 Inventory/create monorepo and docs folders; preserve existing files. Decide root module names, add .gitignore/.env.example, README and optional small AGENTS.md pointer.
-- [ ] P0.02 Verify Go, Flutter, VS Code, Node, Docker, PostgreSQL toolchain; pin compatible versions and run hello health API + Flutter app + admin build.
+- [x] P0.01 Inventory/create monorepo and docs folders; preserve existing files. Decide root module names (`valufi/server` in `server/`), add root `.gitignore`, `server/.env.example`, and concise root `AGENTS.md`.
+- [ ] P0.02 Verify Go, Flutter, VS Code, Node, Docker, PostgreSQL toolchain; pin compatible versions and run hello health API + Flutter app + admin build. *(Go 1.27.5 API foundation, config validation, `pgxpool`, health endpoints, tests, and build verified; Flutter/admin/Docker/live DB smoke test pending.)*
 - [ ] P0.03 Import branded asset variants, theme and safe boot/routes; validate native icons and splash.
 - [ ] P0.04 Implement/verify local encrypted DB plus key wrapping and migration spike on emulator/device; document threat-model limits.
 - [ ] P0.05 Define Money/Clock/date and balanced ledger pure unit tests; create PG migrations/sqlc baseline; no server finance schemas.
@@ -244,6 +248,14 @@ Do not run prod migration/deploy without explicit authorization. CI format check
 
 **Handoff log (append on each verified task):**
 - Initial: four specification files prepared; brand kit exists separately. No commands against actual app repo run. First task P0.01.
+- 2026-12-20 — P0 Go server foundation & engineering standards (`server/`):
+  - Added root `.gitignore`, `server/.env.example` (placeholders only), and root `AGENTS.md`.
+  - Implemented `server/internal/config` (typed env config + secret-safe validation), `server/internal/platform/logging` (`slog` with sensitive-key redaction), `server/internal/platform/database` (`pgxpool` with sanitized errors), `server/internal/httpx` (API v1 JSON envelopes/codes), `server/internal/middleware` (request ID, security headers, safe access log, panic recovery), `server/internal/health` (`/health/live`, `/health/ready` + `/api/v1` aliases), `server/internal/server` (Gin router + 404/405 handlers), and `server/cmd/api/main.go` (graceful shutdown).
+  - Added tests in `config_test.go`, `logger_test.go`, and `router_test.go`.
+  - Updated `docs/02_ARCHITECTURE_SECURITY.md` (`backend/` -> `server/`, CI/CD workflows & PR/release/rollback policy) and `docs/04_ROADMAP_AGENT_PLAYBOOK.md` (`cd backend` -> `cd server`, engineering standards).
+  - Verified with `go version` (`go1.27.5 windows/amd64`), `go mod tidy`, `gofmt -l .` (clean), `go vet ./...` (exit 0), `go test -v ./...` (all pass: `config`, `logging`, `server`), `go build -o bin/api.exe ./cmd/api` (exit 0).
+  - Open/not run: `go test -race` not run; live startup against PostgreSQL `valufi_dev` not run automatically; Goose migrations, `sqlc`, GitHub Actions YAML files, Flutter, and admin-web not started.
+  - Next recommended task: run live `/health/live` & `/health/ready` smoke check against local `valufi_dev`, then add Goose migrations + `sqlc` config and `.github/workflows/server-ci.yml`.
 
 ## 7. Decisions, assumptions and open owner approvals [R-07]
 

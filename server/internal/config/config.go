@@ -1,0 +1,340 @@
+package config
+
+import (
+	"errors"
+	"fmt"
+	"net/url"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/joho/godotenv"
+)
+
+const (
+	EnvDevelopment = "development"
+	EnvTest        = "test"
+	EnvStaging     = "staging"
+	EnvProduction  = "production"
+)
+
+// Config holds validated, typed runtime configuration for the ValuFi API server.
+// Sensitive fields (such as DatabaseURL) must never be logged or serialized.
+type Config struct {
+	AppName string
+	AppEnv  string
+	GinMode string
+
+	Port     int
+	LogLevel string
+
+	DatabaseURL       string
+	DBMaxConns        int32
+	DBMinConns        int32
+	DBMaxConnLifetime time.Duration
+	DBMaxConnIdleTime time.Duration
+	DBConnectTimeout  time.Duration
+	DBHealthTimeout   time.Duration
+
+	HTTPReadHeaderTimeout time.Duration
+	HTTPReadTimeout       time.Duration
+	HTTPWriteTimeout      time.Duration
+	HTTPIdleTimeout       time.Duration
+	HTTPShutdownTimeout   time.Duration
+
+	AllowedOrigins []string
+}
+
+// Load loads optional .env variables (without overriding already-set process env vars),
+// parses typed configuration, and validates it.
+func Load() (Config, error) {
+	// Load .env if present; ignore missing file so container/CI environments work without it.
+	if err := godotenv.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return Config{}, fmt.Errorf("load .env file: %w", err)
+	}
+
+	return LoadFromLookup(os.LookupEnv)
+}
+
+// LoadFromLookup parses and validates configuration using the supplied lookup function.
+func LoadFromLookup(lookup func(string) (string, bool)) (Config, error) {
+	get := func(key string) string {
+		if lookup == nil {
+			return ""
+		}
+		v, ok := lookup(key)
+		if !ok {
+			return ""
+		}
+		return strings.TrimSpace(v)
+	}
+
+	appEnv := strings.ToLower(get("APP_ENV"))
+	if appEnv == "" {
+		appEnv = EnvDevelopment
+	}
+
+	appName := get("APP_NAME")
+	if appName == "" {
+		appName = "ValuFi API"
+	}
+
+	ginMode := strings.ToLower(get("GIN_MODE"))
+	if ginMode == "" {
+		switch appEnv {
+		case EnvProduction, EnvStaging:
+			ginMode = "release"
+		case EnvTest:
+			ginMode = "test"
+		default:
+			ginMode = "debug"
+		}
+	}
+
+	logLevel := strings.ToLower(get("LOG_LEVEL"))
+	if logLevel == "" {
+		if appEnv == EnvDevelopment {
+			logLevel = "debug"
+		} else {
+			logLevel = "info"
+		}
+	}
+
+	var errs []error
+
+	port, err := parseIntDefault(get("PORT"), 8080, "PORT")
+	if err != nil {
+		errs = append(errs, err)
+	}
+
+	dbMaxConns, err := parseIntDefault(get("DB_MAX_CONNS"), 10, "DB_MAX_CONNS")
+	if err != nil {
+		errs = append(errs, err)
+	}
+	dbMinConns, err := parseIntDefault(get("DB_MIN_CONNS"), 1, "DB_MIN_CONNS")
+	if err != nil {
+		errs = append(errs, err)
+	}
+
+	dbMaxConnLifetime, err := parseDurationDefault(get("DB_MAX_CONN_LIFETIME"), time.Hour, "DB_MAX_CONN_LIFETIME")
+	if err != nil {
+		errs = append(errs, err)
+	}
+	dbMaxConnIdleTime, err := parseDurationDefault(get("DB_MAX_CONN_IDLE_TIME"), 30*time.Minute, "DB_MAX_CONN_IDLE_TIME")
+	if err != nil {
+		errs = append(errs, err)
+	}
+	dbConnectTimeout, err := parseDurationDefault(get("DB_CONNECT_TIMEOUT"), 5*time.Second, "DB_CONNECT_TIMEOUT")
+	if err != nil {
+		errs = append(errs, err)
+	}
+	dbHealthTimeout, err := parseDurationDefault(get("DB_HEALTH_TIMEOUT"), 2*time.Second, "DB_HEALTH_TIMEOUT")
+	if err != nil {
+		errs = append(errs, err)
+	}
+
+	readHeaderTimeout, err := parseDurationDefault(get("HTTP_READ_HEADER_TIMEOUT"), 5*time.Second, "HTTP_READ_HEADER_TIMEOUT")
+	if err != nil {
+		errs = append(errs, err)
+	}
+	readTimeout, err := parseDurationDefault(get("HTTP_READ_TIMEOUT"), 15*time.Second, "HTTP_READ_TIMEOUT")
+	if err != nil {
+		errs = append(errs, err)
+	}
+	writeTimeout, err := parseDurationDefault(get("HTTP_WRITE_TIMEOUT"), 15*time.Second, "HTTP_WRITE_TIMEOUT")
+	if err != nil {
+		errs = append(errs, err)
+	}
+	idleTimeout, err := parseDurationDefault(get("HTTP_IDLE_TIMEOUT"), 60*time.Second, "HTTP_IDLE_TIMEOUT")
+	if err != nil {
+		errs = append(errs, err)
+	}
+	shutdownTimeout, err := parseDurationDefault(get("HTTP_SHUTDOWN_TIMEOUT"), 10*time.Second, "HTTP_SHUTDOWN_TIMEOUT")
+	if err != nil {
+		errs = append(errs, err)
+	}
+
+	cfg := Config{
+		AppName:               appName,
+		AppEnv:                appEnv,
+		GinMode:               ginMode,
+		Port:                  port,
+		LogLevel:              logLevel,
+		DatabaseURL:           get("DATABASE_URL"),
+		DBMaxConns:            int32(dbMaxConns),
+		DBMinConns:            int32(dbMinConns),
+		DBMaxConnLifetime:     dbMaxConnLifetime,
+		DBMaxConnIdleTime:     dbMaxConnIdleTime,
+		DBConnectTimeout:      dbConnectTimeout,
+		DBHealthTimeout:       dbHealthTimeout,
+		HTTPReadHeaderTimeout: readHeaderTimeout,
+		HTTPReadTimeout:       readTimeout,
+		HTTPWriteTimeout:      writeTimeout,
+		HTTPIdleTimeout:       idleTimeout,
+		HTTPShutdownTimeout:   shutdownTimeout,
+		AllowedOrigins:        parseCSV(get("ALLOWED_ORIGINS")),
+	}
+
+	if err := cfg.Validate(); err != nil {
+		errs = append(errs, err)
+	}
+
+	if len(errs) > 0 {
+		return Config{}, errors.Join(errs...)
+	}
+
+	return cfg, nil
+}
+
+// Validate checks configuration invariants without exposing secret values in error text.
+func (c Config) Validate() error {
+	var errs []error
+
+	switch c.AppEnv {
+	case EnvDevelopment, EnvTest, EnvStaging, EnvProduction:
+	default:
+		errs = append(errs, fmt.Errorf("invalid APP_ENV %q: must be one of development, test, staging, production", c.AppEnv))
+	}
+
+	switch c.GinMode {
+	case "debug", "test", "release":
+	default:
+		errs = append(errs, fmt.Errorf("invalid GIN_MODE %q: must be one of debug, test, release", c.GinMode))
+	}
+
+	switch c.LogLevel {
+	case "debug", "info", "warn", "error":
+	default:
+		errs = append(errs, fmt.Errorf("invalid LOG_LEVEL %q: must be one of debug, info, warn, error", c.LogLevel))
+	}
+
+	if c.Port < 1 || c.Port > 65535 {
+		errs = append(errs, fmt.Errorf("invalid PORT %d: must be between 1 and 65535", c.Port))
+	}
+
+	if c.DatabaseURL == "" {
+		errs = append(errs, errors.New("DATABASE_URL is required"))
+	} else if err := validateDatabaseURL(c.DatabaseURL); err != nil {
+		errs = append(errs, err)
+	}
+
+	if c.DBMaxConns < 1 || c.DBMaxConns > 200 {
+		errs = append(errs, errors.New("DB_MAX_CONNS must be between 1 and 200"))
+	}
+	if c.DBMinConns < 0 {
+		errs = append(errs, errors.New("DB_MIN_CONNS must be non-negative"))
+	}
+	if c.DBMinConns > c.DBMaxConns {
+		errs = append(errs, errors.New("DB_MIN_CONNS cannot exceed DB_MAX_CONNS"))
+	}
+
+	if c.DBMaxConnLifetime <= 0 {
+		errs = append(errs, errors.New("DB_MAX_CONN_LIFETIME must be positive"))
+	}
+	if c.DBMaxConnIdleTime <= 0 {
+		errs = append(errs, errors.New("DB_MAX_CONN_IDLE_TIME must be positive"))
+	}
+	if c.DBConnectTimeout <= 0 {
+		errs = append(errs, errors.New("DB_CONNECT_TIMEOUT must be positive"))
+	}
+	if c.DBHealthTimeout <= 0 {
+		errs = append(errs, errors.New("DB_HEALTH_TIMEOUT must be positive"))
+	}
+
+	if c.HTTPReadHeaderTimeout <= 0 {
+		errs = append(errs, errors.New("HTTP_READ_HEADER_TIMEOUT must be positive"))
+	}
+	if c.HTTPReadTimeout <= 0 {
+		errs = append(errs, errors.New("HTTP_READ_TIMEOUT must be positive"))
+	}
+	if c.HTTPWriteTimeout <= 0 {
+		errs = append(errs, errors.New("HTTP_WRITE_TIMEOUT must be positive"))
+	}
+	if c.HTTPIdleTimeout <= 0 {
+		errs = append(errs, errors.New("HTTP_IDLE_TIMEOUT must be positive"))
+	}
+	if c.HTTPShutdownTimeout <= 0 {
+		errs = append(errs, errors.New("HTTP_SHUTDOWN_TIMEOUT must be positive"))
+	}
+
+	for _, origin := range c.AllowedOrigins {
+		u, err := url.Parse(origin)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			errs = append(errs, fmt.Errorf("invalid origin in ALLOWED_ORIGINS: %q", origin))
+		}
+		if c.AppEnv == EnvProduction && origin == "*" {
+			errs = append(errs, errors.New("wildcard ALLOWED_ORIGINS is not allowed in production"))
+		}
+	}
+
+	return errors.Join(errs...)
+}
+
+// Address returns the listen address for the HTTP server.
+func (c Config) Address() string {
+	return fmt.Sprintf(":%d", c.Port)
+}
+
+// RedactedDBHost returns only the database host and name for safe diagnostic logging.
+func (c Config) RedactedDBHost() string {
+	u, err := url.Parse(c.DatabaseURL)
+	if err != nil {
+		return "unknown"
+	}
+	return fmt.Sprintf("%s%s", u.Host, u.Path)
+}
+
+func validateDatabaseURL(raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil {
+		// Do not include err or raw URL, as url.Parse errors can echo credentials.
+		return errors.New("DATABASE_URL is not a valid URL")
+	}
+	if u.Scheme != "postgres" && u.Scheme != "postgresql" {
+		return errors.New("DATABASE_URL must use postgres:// or postgresql:// scheme")
+	}
+	if u.Host == "" {
+		return errors.New("DATABASE_URL must include a host")
+	}
+	if strings.TrimPrefix(u.Path, "/") == "" {
+		return errors.New("DATABASE_URL must include a database name")
+	}
+	return nil
+}
+
+func parseIntDefault(raw string, def int, key string) (int, error) {
+	if raw == "" {
+		return def, nil
+	}
+	v, err := strconv.Atoi(raw)
+	if err != nil {
+		return 0, fmt.Errorf("invalid integer for %s", key)
+	}
+	return v, nil
+}
+
+func parseDurationDefault(raw string, def time.Duration, key string) (time.Duration, error) {
+	if raw == "" {
+		return def, nil
+	}
+	d, err := time.ParseDuration(raw)
+	if err != nil {
+		return 0, fmt.Errorf("invalid duration for %s", key)
+	}
+	return d, nil
+}
+
+func parseCSV(raw string) []string {
+	if raw == "" {
+		return nil
+	}
+	parts := strings.Split(raw, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if trimmed := strings.TrimSpace(p); trimmed != "" {
+			out = append(out, trimmed)
+		}
+	}
+	return out
+}

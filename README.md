@@ -164,7 +164,7 @@ go mod download
 
 Create a dedicated local development database and copy `server/.env.example` to `server/.env`. Configure a local database role, password and connection URL yourself. URL-encode reserved characters in the password, keep the file private and never commit your live credentials.
 
-> The API entry point, migration runner and operational health checks are not yet implemented. Do not expect a running API or mobile build until those milestones are completed.
+> The Go API foundation (`cmd/api`, typed config, `pgxpool`, centralized error envelopes, safe logging, and `/health/live` + `/health/ready`) is implemented and unit-tested under `server/`. Migrations, `sqlc`, authentication, mobile app, and admin portal are not yet implemented.
 
 ## Security and privacy
 

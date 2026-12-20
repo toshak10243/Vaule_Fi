@@ -79,18 +79,20 @@ valufi/
 │   ├── test/ integration_test/
 │   ├── android/ ios/
 │   └── pubspec.yaml
-├── backend/
+├── server/
 │   ├── cmd/api/main.go                  # composition root; minimal main
-│   ├── cmd/worker/main.go
+│   ├── cmd/worker/main.go               # planned P1+ outbox worker
 │   ├── internal/
-│   │   ├── config/ platform/ httpx/ middleware/
+│   │   ├── config/ platform/ httpx/ middleware/ server/
+│   │   ├── health/
 │   │   ├── auth/ users/ profile/ sessions/ devices/ referrals/
 │   │   ├── email/ outbox/ notifications/ appconfig/
-│   │   ├── legal/ privacy/ support/ admin/ audit/ health/
+│   │   ├── legal/ privacy/ support/ admin/ audit/
 │   │   └── ai/                         # later, feature gated
 │   ├── db/migrations/ db/queries/ db/generated/
 │   ├── api/openapi.yaml
 │   ├── sqlc.yaml go.mod go.sum Dockerfile
+│   ├── .env.example                     # placeholders only
 │   └── tests/
 ├── admin-web/                          # app router, modules, contracts, tests
 ├── infra/                              # compose, nginx, deploy, backup, monitoring
@@ -293,7 +295,12 @@ Design target: OWASP MASVS/ASVS-aligned controls, not "bank-level security" cert
 
 - Hostinger VPS (initial estimate 2 vCPU, 4–8 GB RAM, adjust by testing, no guaranteed user capacity). Ubuntu LTS; Nginx reverse proxy / TLS for API and separate admin domain. Docker Compose services nginx, api, worker, postgres, admin; Redis optional; internal private network, PostgreSQL NOT publicly bound. DNS/TLS renewal and proxy body/request rate limits; inbound firewall 80/443 and restricted SSH keys; non-root containers, least privileges, patching.
 - Dev local Docker PG with seeded test accounts and mocked mail provider. Staging isolated secrets and DB; no production financial sample; prod release exact deploy artifact tags. .env.example names only: APP_ENV, PORT, DATABASE_URL, JWT_SIGNING_KEY_REF, AUTH_RP_ID, AUTH_ALLOWED_ORIGINS, OTP_HMAC_KEY_REF, EMAIL_PROVIDER/SECRET_REF, ALLOWED_ORIGINS, SMTP_FROM, LOG_LEVEL, PUBLIC_BASE_URL, backup secret refs. Never commit credentials, never print env.
-- CI: gofmt, go vet, go test ./..., race on supported runners, integration migration sqlc generate drift check; Flutter analyze, format, test, Android build, iOS build in macOS runner; Next lint/typecheck/test/build; dependency/license/secret scanning, container image scan. Version DB migrations backward-compatible; run separate migration job before releasing; rollback plan and restore test.
+- CI/CD governance (planned independent GitHub Actions workflows — do not activate live production deployment without owner approval):
+  - **Server workflow** (`.github/workflows/server-ci.yml`, path filter `server/**`): `gofmt -l .`, `go vet ./...`, `go test -race ./...` against a disposable PostgreSQL service container (never production), migration validation (forward + clean reset once Goose migrations exist), `sqlc` drift check once configured, `go build ./cmd/...`, dependency/secret scanning.
+  - **Flutter workflow** (`.github/workflows/mobile-ci.yml`, path filter `mobile/**`): `dart format --set-exit-if-changed lib test`, `flutter analyze`, `flutter test`, Android debug build; iOS build on macOS runner when enabled.
+  - **Admin web workflow** (`.github/workflows/admin-ci.yml`, path filter `admin-web/**`): `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
+  - **Branch & PR policy:** protect `main`; use short-lived feature branches (`feat/`, `fix/`, `docs/`, `chore/`); require PR review and passing relevant CI checks before merge; never commit secrets or `.env` files.
+  - **Staging, production approval & rollback:** staging deploys only from verified builds using isolated staging secrets/DB. Production deployment requires explicit owner approval via protected environment gate, pinned immutable artifact tags, backward-compatible migrations run as a dedicated pre-release step, post-deploy `/health/ready` verification, and documented rollback to the prior artifact/DB backup snapshot.
 - Structured logs with request id, route, latency, status, safe actor/event ID; no full emails or secrets. Metrics HTTP error/latency, PG pool saturation, queue age, delivery failure/rate limit, uptime, disk, admin security; opt-in redacted crash monitoring. Alert on spike in auth failures, outbox backlog, backup failure, disk capacity, TLS expiry; no financial analytics server-side.
 - Server backups: encrypted PostgreSQL metadata backups to restricted offsite storage (retention policy, keys separately protected) + tested restore regularly; different from user's Drive backup. Suggested starting RPO 24h/RTO 4h as targets subject to testing. Health checks, deploy canary/staging, incident playbook revoke keys/sessions, rotate provider secrets, investigate safe audit events, notify affected users as required.
 - Privacy incidents and account compromise: isolate system, preserve sanitized audit, revoke affected session families, rotate credentials, stage recovery, communicate truthfully. No blanket "bank-grade" claim before independent review/security testing. Legal consent, store listing and permissions review before launch.

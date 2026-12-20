@@ -1,0 +1,57 @@
+# Environment files & secrets (never commit live credentials)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+*.secret
+credentials.json
+service-account*.json
+
+# Go build artifacts
+server/bin/
+server/tmp/
+server/*.exe
+server/*.test
+*.out
+coverage.txt
+coverage.html
+
+# Flutter / Dart (planned)
+mobile/.dart_tool/
+mobile/build/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/.packages
+mobile/coverage/
+mobile/android/key.properties
+mobile/android/local.properties
+mobile/ios/Flutter/Generated.xcconfig
+mobile/ios/Pods/
+
+# Node / Next.js admin-web (planned)
+admin-web/node_modules/
+admin-web/.next/
+admin-web/out/
+admin-web/dist/
+admin-web/coverage/
+
+# Local databases & encrypted test artifacts
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Logs & OS / editor noise
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*.log
+.idea/
+tmp/
+dist/
