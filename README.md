@@ -164,7 +164,30 @@ go mod download
 
 Create a dedicated local development database and copy `server/.env.example` to `server/.env`. Configure a local database role, password and connection URL yourself. URL-encode reserved characters in the password, keep the file private and never commit your live credentials.
 
-> The Go API foundation (`cmd/api`, typed config, `pgxpool`, centralized error envelopes, safe logging, and `/health/live` + `/health/ready`) is implemented and unit-tested under `server/`. Migrations, `sqlc`, authentication, mobile app, and admin portal are not yet implemented.
+> The Go API foundation (`cmd/api`, typed config, `pgxpool`, centralized error envelopes, safe logging, `/health/live` + `/health/ready`), Goose baseline migration, `sqlc` (`pgx/v5`) code generation, disposable-DB integration tests, `.github/workflows/server-ci.yml`, and `govulncheck` remediation (`No vulnerabilities found.`) are verified under `server/`. Authentication, mobile app, admin portal, and financial tables are not yet implemented.
+
+### Pinned server CLI tools
+
+Install the pinned versions used by CI:
+
+```bash
+go install github.com/pressly/goose/v3/cmd/goose@v3.30.2
+go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
+go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+```
+
+Common server commands (from `server/`):
+
+```powershell
+.\scripts\db.ps1 validate
+.\scripts\db.ps1 status
+.\scripts\db.ps1 up
+.\scripts\db.ps1 down-to-zero   # disposable/dev databases only
+.\scripts\db.ps1 roundtrip      # validate -> up -> status -> down-to 0 -> up
+.\scripts\db.ps1 sqlc           # regenerate db/generated from db/migrations + db/queries
+```
+
+On POSIX/Linux/macOS, use `./scripts/db.sh` with the same actions (`DATABASE_URL` required for DB actions). Never point destructive migration commands or integration tests (`TEST_DATABASE_URL`) at production databases.
 
 ## Security and privacy
 

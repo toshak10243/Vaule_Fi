@@ -1,0 +1,118 @@
+name: Server CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - ".github/workflows/server-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "server/**"
+      - ".github/workflows/server-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GOOSE_VERSION: v3.30.2
+  SQLC_VERSION: v1.31.1
+  GOVULNCHECK_VERSION: v1.11.0
+  # Disposable CI-only database credentials; never connect CI tests to production.
+  TEST_DATABASE_URL: postgres://valufi_ci:valufi_ci_password@127.0.0.1:5432/valufi_ci?sslmode=disable
+
+jobs:
+  verify:
+    name: Format, Vet, Migrations, sqlc, Tests, Build & Vuln Scan
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: valufi_ci
+          POSTGRES_PASSWORD: valufi_ci_password
+          POSTGRES_DB: valufi_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U valufi_ci -d valufi_ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Go from server/go.mod
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache: true
+          cache-dependency-path: server/go.sum
+
+      - name: Install pinned Goose, sqlc, and govulncheck
+        run: |
+          go install "github.com/pressly/goose/v3/cmd/goose@${GOOSE_VERSION}"
+          go install "github.com/sqlc-dev/sqlc/cmd/sqlc@${SQLC_VERSION}"
+          go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
+          goose -version
+          sqlc version
+          govulncheck -version
+
+      - name: Check Go formatting (gofmt)
+        run: |
+          UNFORMATTED="$(gofmt -l .)"
+          if [ -n "$UNFORMATTED" ]; then
+            echo "Unformatted Go files:"
+            echo "$UNFORMATTED"
+            exit 1
+          fi
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Validate and roundtrip Goose migrations on disposable DB
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+        run: |
+          goose -dir db/migrations validate
+          goose -dir db/migrations postgres "$DATABASE_URL" up
+          goose -dir db/migrations postgres "$DATABASE_URL" status
+          goose -dir db/migrations postgres "$DATABASE_URL" down-to 0
+          goose -dir db/migrations postgres "$DATABASE_URL" up
+
+      - name: Verify sqlc generated code consistency
+        run: |
+          sqlc generate
+          git diff --exit-code -- db/generated
+          if [ -n "$(git status --porcelain -- db/generated)" ]; then
+            echo "Untracked or modified sqlc generated files detected:"
+            git status --short -- db/generated
+            exit 1
+          fi
+
+      - name: Run unit tests with race detector
+        run: go test -race -v ./...
+
+      - name: Run PostgreSQL integration tests with race detector
+        env:
+          TEST_DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+        run: go test -race -tags=integration -v ./...
+
+      - name: Verify build
+        run: go build -o /tmp/valufi-api ./cmd/...
+
+      - name: Run dependency vulnerability scan (govulncheck)
+        run: govulncheck ./...

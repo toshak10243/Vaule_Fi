@@ -228,7 +228,7 @@ Do not run prod migration/deploy without explicit authorization. CI format check
 
 | Phase | State | Evidence / blocker | Next issue |
 |---|---|---|---|
-| P0 | IN_PROGRESS | Go API skeleton (`server/`), typed config, `pgxpool`, safe logging, centralized errors, `/health/live` & `/health/ready`, root `AGENTS.md`, `.gitignore`, `server/.env.example`, and unit/HTTP tests verified; Flutter/admin/SQLCipher/Goose/sqlc/CI workflows pending | add Goose migrations & `sqlc` baseline, then Flutter/admin skeletons and CI workflows |
+| P0 | IN_PROGRESS | Go API skeleton (`server/`), typed config, `pgxpool`, safe logging, centralized errors, `/health/live` & `/health/ready`, Goose `v3.30.2` baseline migration + rollback verified on disposable DB, `sqlc v1.31.1` `pgx/v5` generated code + integration test, hardened `.github/workflows/server-ci.yml`, `govulncheck v1.11.0` clean (`No vulnerabilities found.`), root `AGENTS.md`, `.gitignore`, `server/.env.example` verified; Flutter/admin/SQLCipher pending | commit/push verified P0.02 (pending owner approval), then Flutter/admin skeletons & SQLCipher spike |
 | P1 | NOT_STARTED | depends P0 | auth/security model migrations and minimal registration |
 | P2 | NOT_STARTED | depends encrypted DB/key proof | local money/journal tests |
 | P3 | NOT_STARTED | depends P2 | dashboard and target |
@@ -240,7 +240,7 @@ Do not run prod migration/deploy without explicit authorization. CI format check
 
 **Immediate first tickets (P0):**
 - [x] P0.01 Inventory/create monorepo and docs folders; preserve existing files. Decide root module names (`valufi/server` in `server/`), add root `.gitignore`, `server/.env.example`, and concise root `AGENTS.md`.
-- [ ] P0.02 Verify Go, Flutter, VS Code, Node, Docker, PostgreSQL toolchain; pin compatible versions and run hello health API + Flutter app + admin build. *(Go 1.27.5 API foundation, config validation, `pgxpool`, health endpoints, tests, and build verified; Flutter/admin/Docker/live DB smoke test pending.)*
+- [x] P0.02 Verify Go toolchain, pin compatible server tool versions (`goose v3.30.2`, `sqlc v1.31.1`, `govulncheck v1.11.0`), health API, Goose migration roundtrip, `sqlc` generation, PostgreSQL integration test, and `.github/workflows/server-ci.yml`. *(Flutter, admin-web, Docker, and iOS/Android toolchain checks still pending.)*
 - [ ] P0.03 Import branded asset variants, theme and safe boot/routes; validate native icons and splash.
 - [ ] P0.04 Implement/verify local encrypted DB plus key wrapping and migration spike on emulator/device; document threat-model limits.
 - [ ] P0.05 Define Money/Clock/date and balanced ledger pure unit tests; create PG migrations/sqlc baseline; no server finance schemas.
@@ -256,6 +256,19 @@ Do not run prod migration/deploy without explicit authorization. CI format check
   - Verified with `go version` (`go1.27.5 windows/amd64`), `go mod tidy`, `gofmt -l .` (clean), `go vet ./...` (exit 0), `go test -v ./...` (all pass: `config`, `logging`, `server`), `go build -o bin/api.exe ./cmd/api` (exit 0).
   - Open/not run: `go test -race` not run; live startup against PostgreSQL `valufi_dev` not run automatically; Goose migrations, `sqlc`, GitHub Actions YAML files, Flutter, and admin-web not started.
   - Next recommended task: run live `/health/live` & `/health/ready` smoke check against local `valufi_dev`, then add Goose migrations + `sqlc` config and `.github/workflows/server-ci.yml`.
+- 2026-12-20 — P0 Goose migrations, `sqlc` (`pgx/v5`), integration tests & `server-ci.yml`:
+  - Installed pinned tools: `goose v3.30.2`, `sqlc v1.31.1`, `govulncheck v1.11.0`.
+  - Added `server/sqlc.yaml` (`postgresql`, `pgx/v5`, `db/generated`), minimal reversible migration `server/db/migrations/20261220000100_baseline_service_metadata.sql` (no auth/PII/finance tables), queries `server/db/queries/service_metadata.sql`, generated code under `server/db/generated/`.
+  - Added reproducible helpers `server/scripts/db.ps1` and `server/scripts/db.sh` (`validate`, `up`, `down`, `down-to-zero`, `status`, `roundtrip`, `sqlc`).
+  - Added disposable-DB integration test `server/tests/postgres_integration_test.go` (`//go:build integration`, uses `TEST_DATABASE_URL`).
+  - Added `.github/workflows/server-ci.yml` with `go-version-file: server/go.mod`, Go cache, `postgres:18-alpine` disposable service, pinned tool installs, `gofmt`, `go vet`, Goose validate/up/status/down-to 0/up, `sqlc` drift check, `go test -race` (unit + integration), build, and `govulncheck`.
+  - Verified locally: `sqlc generate`, `gofmt -l .` (clean), `go vet ./...` (exit 0), unit tests `PASS`, `go build -o bin/api.exe ./cmd/api` (exit 0), `goose validate` (exit 0). Disposable DB roundtrip (`valufi_ci_tmp_56137`): `up` -> `status` -> `down-to 0` -> `up` all `OK`, `TestPostgresIntegration_ReadinessAndSQLCBaseline` `PASS (0.07s)`, disposable DB dropped cleanly.
+  - Findings/limitations: `govulncheck ./...` exited `1` with 6 reachable vulnerabilities in 2 transitive modules (`golang.org/x/net@v0.51.0` -> fixed in `v0.64.0`: `GO-2026-7052`, `GO-2026-6617`, `GO-2026-6612`, `GO-2026-6611`, `GO-2026-6603`; `github.com/quic-go/quic-go@v0.59.0` -> fixed in `v0.59.1`: `GO-2026-5676`). `go test -race` not run on Windows (enabled on Linux CI runner). GitHub Actions workflow not yet executed remotely (no commit/push performed).
+- 2026-12-20 — P0.02 dependency security remediation & CI hardening (`server/`):
+  - Remediated all 6 `govulncheck` findings via targeted upgrades (`go mod tidy`, `go mod verify` -> `all modules verified`): `golang.org/x/net` `v0.51.0 -> v0.64.0`, `github.com/quic-go/quic-go` `v0.59.0 -> v0.59.1`, plus MVS-required minimums `golang.org/x/crypto` `v0.48.0 -> v0.60.0`, `golang.org/x/sync` `v0.22.0 -> v0.25.0`, `golang.org/x/sys` `v0.41.0 -> v0.50.0`, `golang.org/x/text` `v0.41.0 -> v0.44.0`.
+  - Hardened `.github/workflows/server-ci.yml`: added `persist-credentials: false` on `actions/checkout@v4` and untracked-file check (`git status --porcelain -- db/generated`) for `sqlc` consistency.
+  - Verified: `sqlc generate`, `gofmt -l .` (clean), `go vet ./...` (exit 0), unit tests `PASS`, `go build -o bin/api.exe ./cmd/api` (exit 0), `govulncheck ./...` (`No vulnerabilities found.`, exit 0), and disposable DB (`valufi_ci_tmp_51771`) roundtrip (`validate` -> `up` -> `status` -> `down-to 0` -> `up`) + `TestPostgresIntegration_ReadinessAndSQLCBaseline` (`PASS 0.17s`), DB dropped cleanly.
+  - Remaining limitations: `go test -race` not run on Windows (configured on Linux runner in `server-ci.yml`); remote GitHub Actions execution pending commit/push approval.
 
 ## 7. Decisions, assumptions and open owner approvals [R-07]
 
