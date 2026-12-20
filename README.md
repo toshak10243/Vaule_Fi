@@ -191,7 +191,6 @@ A formal open-source license and contribution/security policies will be added as
 ## Maintainer
 
 **Toshak Sharma** — Software Engineer  
-**Tristara IT Solutions**
 
 <p align="center">
   If you believe personal finance should be private, transparent and beautifully designed,<br>
