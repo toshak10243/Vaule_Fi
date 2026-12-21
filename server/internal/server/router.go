@@ -11,6 +11,7 @@ import (
 	"valufi/server/internal/health"
 	"valufi/server/internal/httpx"
 	"valufi/server/internal/middleware"
+	"valufi/server/internal/profiles"
 	"valufi/server/internal/sessions"
 )
 
@@ -31,6 +32,19 @@ func NewRouterWithModules(
 	pinger health.Pinger,
 	authHandler *auth.Handler,
 	sessionHandler *sessions.Handler,
+	authMW gin.HandlerFunc,
+) *gin.Engine {
+	return NewRouterWithAllModules(cfg, logger, pinger, authHandler, sessionHandler, nil, authMW)
+}
+
+// NewRouterWithAllModules builds the configured Gin engine with auth, session, and profile modules.
+func NewRouterWithAllModules(
+	cfg config.Config,
+	logger *slog.Logger,
+	pinger health.Pinger,
+	authHandler *auth.Handler,
+	sessionHandler *sessions.Handler,
+	profileHandler *profiles.Handler,
 	authMW gin.HandlerFunc,
 ) *gin.Engine {
 	gin.SetMode(cfg.GinMode)
@@ -65,6 +79,9 @@ func NewRouterWithModules(
 	}
 	if sessionHandler != nil && authMW != nil {
 		sessionHandler.RegisterRoutes(apiV1, authMW)
+	}
+	if profileHandler != nil && authMW != nil {
+		profileHandler.RegisterRoutes(apiV1, authMW)
 	}
 
 	return r
