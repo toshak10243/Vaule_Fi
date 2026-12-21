@@ -65,7 +65,7 @@ func VerifyPassword(password, encoded string) (bool, error) {
 	var mem uint32
 	var iter uint32
 	var par uint8
-	if _, err := fmt.Sscanf(parts[3], "m=%d,t=%d,p=%d", &mem, &iter, &par); err != nil || mem == 0 || iter == 0 || par == 0 {
+	if _, err := fmt.Sscanf(parts[3], "m=%d,t=%d,p=%d", &mem, &iter, &par); err != nil || mem == 0 || mem > 256*1024 || iter == 0 || iter > 10 || par == 0 || par > 8 {
 		return false, ErrMalformedHash
 	}
 	salt, err := base64.RawStdEncoding.DecodeString(parts[4])

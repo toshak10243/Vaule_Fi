@@ -112,6 +112,17 @@ func (s *Service) ValidateSession(ctx context.Context, rawToken string) (Princip
 	}, nil
 }
 
+func (s *Service) RevokeSession(ctx context.Context, sessionID string) error {
+	var sid pgtype.UUID
+	if err := sid.Scan(sessionID); err != nil {
+		return ErrUnauthorized
+	}
+	return s.q.RevokeAdminSession(ctx, db.RevokeAdminSessionParams{
+		ID:        sid,
+		RevokedAt: pgtype.Timestamptz{Time: s.clock().UTC(), Valid: true},
+	})
+}
+
 func (s *Service) RecordAudit(ctx context.Context, adminUserID, action, outcome, requestID string) error {
 	var uid pgtype.UUID
 	if adminUserID != "" {

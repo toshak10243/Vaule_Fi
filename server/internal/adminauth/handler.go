@@ -33,6 +33,8 @@ func (h *Handler) RegisterRoutes(apiV1 *gin.RouterGroup) {
 	protected := admin.Group("")
 	protected.Use(h.svc.RequireSession())
 	protected.GET("/me", h.Me)
+	protected.POST("/auth/logout", h.Logout)
+	protected.POST("/users", RequireRole(RoleSuperAdmin), h.ProvisionAdminHandler)
 }
 
 func (h *Handler) bodyLimited(next gin.HandlerFunc) gin.HandlerFunc {
@@ -112,5 +114,53 @@ func (h *Handler) Me(c *gin.Context) {
 		"admin_user_id": p.AdminUserID,
 		"role":          p.Role,
 		"mfa_verified":  p.MFAVerified,
+	})
+}
+
+func (h *Handler) Logout(c *gin.Context) {
+	val, exists := c.Get(adminPrincipalKey)
+	if !exists {
+		httpx.Error(c, http.StatusUnauthorized, httpx.CodeUnauthorized, "Admin authentication required.")
+		return
+	}
+	p, ok := val.(Principal)
+	if !ok {
+		httpx.Error(c, http.StatusUnauthorized, httpx.CodeUnauthorized, "Admin authentication required.")
+		return
+	}
+	_ = h.svc.RevokeSession(c.Request.Context(), p.SessionID)
+	_ = h.svc.RecordAudit(c.Request.Context(), p.AdminUserID, "admin_logout", "success", c.GetString("request_id"))
+	httpx.OK(c, http.StatusOK, gin.H{"revoked": true})
+}
+
+type provisionAdminRequest struct {
+	Email       string `json:"email"`
+	DisplayName string `json:"display_name"`
+	Password    string `json:"password"`
+	Role        string `json:"role"`
+}
+
+func (h *Handler) ProvisionAdminHandler(c *gin.Context) {
+	val, _ := c.Get(adminPrincipalKey)
+	actor, _ := val.(Principal)
+
+	var req provisionAdminRequest
+	dec := json.NewDecoder(c.Request.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
+		httpx.ValidationError(c, "Check the request body.", nil)
+		return
+	}
+	created, err := h.svc.ProvisionAdmin(c.Request.Context(), req.Email, req.DisplayName, req.Password, req.Role)
+	if err != nil {
+		_ = h.svc.RecordAudit(c.Request.Context(), actor.AdminUserID, "admin_provision", "denied", c.GetString("request_id"))
+		httpx.ValidationError(c, "Could not provision administrator account.", nil)
+		return
+	}
+	_ = h.svc.RecordAudit(c.Request.Context(), actor.AdminUserID, "admin_provision", "success", c.GetString("request_id"))
+	httpx.OK(c, http.StatusCreated, gin.H{
+		"admin_user_id": created.ID.String(),
+		"email":         created.Email,
+		"role":          created.Role,
 	})
 }
