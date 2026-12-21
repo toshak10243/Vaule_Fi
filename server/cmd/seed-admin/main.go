@@ -79,13 +79,34 @@ func run() error {
 	}
 	password := string(pwBytes)
 
-	svc := adminauth.NewService(pool, adminauth.DefaultSessionTTL, nil)
-	created, err := svc.ProvisionAdmin(ctx, email, displayName, password, adminauth.RoleSuperAdmin)
+	// Hash password using the shared Argon2id helper before inserting inside lockTx.
+	hash, err := adminauth.HashPassword(password)
 	if err != nil {
-		_ = svc.RecordAudit(ctx, "", "admin_bootstrap_super_admin", "failure", "cli")
-		return err
+		return fmt.Errorf("hash password: %w", err)
 	}
-	_ = svc.RecordAudit(ctx, created.ID.String(), "admin_bootstrap_super_admin", "success", "cli")
-	fmt.Printf("Initial super_admin provisioned: id=%s email=%s\n", created.ID.String(), created.Email)
+	normEmail := strings.ToLower(strings.TrimSpace(email))
+	cleanName := strings.TrimSpace(displayName)
+	if normEmail == "" || cleanName == "" {
+		return fmt.Errorf("email and display name are required")
+	}
+
+	var createdID, createdEmail string
+	if err := lockTx.QueryRow(ctx, `
+		INSERT INTO admin_users (email, display_name, password_hash, role, status, mfa_required)
+		VALUES ($1, $2, $3, $4, 'active', TRUE)
+		RETURNING id::text, email
+	`, normEmail, cleanName, hash, adminauth.RoleSuperAdmin).Scan(&createdID, &createdEmail); err != nil {
+		return fmt.Errorf("insert initial super_admin: %w", err)
+	}
+	if _, err := lockTx.Exec(ctx, `
+		INSERT INTO admin_audit_events (admin_user_id, action, outcome, request_id)
+		VALUES ($1::uuid, 'admin_bootstrap_super_admin', 'success', 'cli')
+	`, createdID); err != nil {
+		return fmt.Errorf("record bootstrap audit event: %w", err)
+	}
+	if err := lockTx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit bootstrap transaction: %w", err)
+	}
+	fmt.Printf("Initial super_admin provisioned: id=%s email=%s\n", createdID, createdEmail)
 	return nil
 }
