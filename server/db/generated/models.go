@@ -30,6 +30,13 @@ type AdminAuthTransaction struct {
 	CreatedAt         time.Time          `json:"created_at"`
 }
 
+type AdminLoginAttempt struct {
+	ID              pgtype.UUID `json:"id"`
+	EmailNormalized string      `json:"email_normalized"`
+	ClientIp        string      `json:"client_ip"`
+	AttemptedAt     time.Time   `json:"attempted_at"`
+}
+
 type AdminSession struct {
 	ID            pgtype.UUID        `json:"id"`
 	AdminUserID   pgtype.UUID        `json:"admin_user_id"`
