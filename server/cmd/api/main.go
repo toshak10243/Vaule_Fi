@@ -164,12 +164,12 @@ func run() error {
 			}
 			waStore := webauthn.NewPostgresStore(pool)
 			if signupSvc != nil {
-				signupSvc.SetEnrollmentIssuer(func(ctx context.Context, userID string, now time.Time) (string, error) {
+				signupSvc.SetEnrollmentIssuer(func(ctx context.Context, tx auth.Tx, userID string, now time.Time) (string, error) {
 					rawTok, digestHex, err := webauthn.GenerateEnrollmentToken()
 					if err != nil {
 						return "", err
 					}
-					if err := waStore.SaveEnrollmentAuth(ctx, userID, "initial_passkey_enrollment", digestHex, now.Add(webauthn.DefaultEnrollmentAuthTTL)); err != nil {
+					if err := tx.SaveEnrollmentAuthorization(ctx, userID, "initial_passkey_enrollment", digestHex, now.Add(webauthn.DefaultEnrollmentAuthTTL)); err != nil {
 						return "", err
 					}
 					return rawTok, nil

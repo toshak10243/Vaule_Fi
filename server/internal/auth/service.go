@@ -58,8 +58,9 @@ type VerifyResult struct {
 	EnrollmentToken string `json:"enrollment_token,omitempty"`
 }
 
-// EnrollmentIssuer creates a short-lived, single-use passkey enrollment token for a newly verified user.
-type EnrollmentIssuer func(ctx context.Context, userID string, now time.Time) (string, error)
+// EnrollmentIssuer generates a short-lived, single-use passkey enrollment token
+// and persists its digest using the caller's active PostgreSQL transaction.
+type EnrollmentIssuer func(ctx context.Context, tx Tx, userID string, now time.Time) (string, error)
 
 // SignupService coordinates passwordless registration with HMAC-protected email OTP challenges.
 type SignupService struct {
@@ -232,17 +233,18 @@ func (s *SignupService) VerifyEmail(ctx context.Context, challengeID, code strin
 		return VerifyResult{}, ErrChallengeInvalid
 	}
 
-	if err := tx.Commit(ctx); err != nil {
-		return VerifyResult{}, ErrStore
-	}
-
 	var enrollmentToken string
 	if s.enrollmentIssuer != nil {
-		tok, issueErr := s.enrollmentIssuer(ctx, activated.ID, now)
+		tok, issueErr := s.enrollmentIssuer(ctx, tx, activated.ID, now)
 		if issueErr != nil {
+			// Deferred tx.Rollback(ctx) rolls back BOTH OTP consumption and account activation.
 			return VerifyResult{}, ErrStore
 		}
 		enrollmentToken = tok
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return VerifyResult{}, ErrStore
 	}
 
 	return VerifyResult{
