@@ -194,10 +194,10 @@ func (s *Service) FinishAuthentication(c *gin.Context) {
 			Name:        resolvedUserID,
 			DisplayName: "ValuFi User",
 			Credentials: []wa.Credential{{
-				ID:              rawID,
-				PublicKey:       row.PublicKey,
-				Transport:       StringsToTransports(row.Transports),
-				Authenticator:   wa.Authenticator{SignCount: uint32(row.SignCount)},
+				ID:            rawID,
+				PublicKey:     row.PublicKey,
+				Transport:     StringsToTransports(row.Transports),
+				Authenticator: wa.Authenticator{SignCount: uint32(row.SignCount)},
 			}},
 		}, nil
 	}
