@@ -59,6 +59,22 @@ func (h *Handler) LoginPrimary(c *gin.Context) {
 		httpx.ValidationError(c, "Check the request body.", nil)
 		return
 	}
+	if err := h.svc.CheckAndRecordLoginAttempt(
+		c.Request.Context(),
+		req.Email,
+		c.ClientIP(),
+		DefaultMaxLoginAttemptsPerAccount,
+		DefaultMaxLoginAttemptsPerIP,
+		DefaultLoginRateLimitWindow,
+	); err != nil {
+		if errors.Is(err, ErrRateLimited) {
+			_ = h.svc.RecordAudit(c.Request.Context(), "", "admin_primary_login", "denied", c.GetString("request_id"))
+			httpx.Error(c, http.StatusTooManyRequests, "RATE_LIMITED", "Too many login attempts. Try again later.")
+			return
+		}
+		httpx.Error(c, http.StatusInternalServerError, httpx.CodeInternalError, "An unexpected error occurred.")
+		return
+	}
 	txID, adminID, err := h.svc.AuthenticatePrimary(c.Request.Context(), req.Email, req.Password)
 	if err != nil {
 		_ = h.svc.RecordAudit(c.Request.Context(), "", "admin_primary_login", "denied", c.GetString("request_id"))
