@@ -50,21 +50,32 @@ type StartResult struct {
 }
 
 // VerifyResult confirms email ownership verification without issuing session tokens.
+// EnrollmentToken is populated only when WebAuthn passkey enrollment is configured.
 type VerifyResult struct {
-	UserID   string `json:"user_id"`
-	Verified bool   `json:"verified"`
-	Status   string `json:"status"`
+	UserID          string `json:"user_id"`
+	Verified        bool   `json:"verified"`
+	Status          string `json:"status"`
+	EnrollmentToken string `json:"enrollment_token,omitempty"`
 }
+
+// EnrollmentIssuer creates a short-lived, single-use passkey enrollment token for a newly verified user.
+type EnrollmentIssuer func(ctx context.Context, userID string, now time.Time) (string, error)
 
 // SignupService coordinates passwordless registration with HMAC-protected email OTP challenges.
 type SignupService struct {
-	usersSvc *users.RegistrationService
-	store    Store
-	otpGen   *otp.Generator
-	sender   email.Sender
-	policy   Policy
-	clock    func() time.Time
-	newID    func() (string, error)
+	usersSvc         *users.RegistrationService
+	store            Store
+	otpGen           *otp.Generator
+	sender           email.Sender
+	policy           Policy
+	clock            func() time.Time
+	newID            func() (string, error)
+	enrollmentIssuer EnrollmentIssuer
+}
+
+// SetEnrollmentIssuer attaches an optional passkey enrollment authorization issuer.
+func (s *SignupService) SetEnrollmentIssuer(issuer EnrollmentIssuer) {
+	s.enrollmentIssuer = issuer
 }
 
 func NewSignupService(
@@ -225,10 +236,18 @@ func (s *SignupService) VerifyEmail(ctx context.Context, challengeID, code strin
 		return VerifyResult{}, ErrStore
 	}
 
+	var enrollmentToken string
+	if s.enrollmentIssuer != nil {
+		if tok, issueErr := s.enrollmentIssuer(ctx, activated.ID, now); issueErr == nil {
+			enrollmentToken = tok
+		}
+	}
+
 	return VerifyResult{
-		UserID:   activated.ID,
-		Verified: true,
-		Status:   string(activated.Status),
+		UserID:          activated.ID,
+		Verified:        true,
+		Status:          string(activated.Status),
+		EnrollmentToken: enrollmentToken,
 	}, nil
 }
 

@@ -88,6 +88,21 @@ func (s *PostgresStore) ConsumeChallengeTx(ctx context.Context, ceremony, challe
 	return row.SessionJson, row.UserID, nil
 }
 
+// SaveEnrollmentAuth persists a SHA-256 digest of a single-use, purpose-bound enrollment token.
+func (s *PostgresStore) SaveEnrollmentAuth(ctx context.Context, userID, purpose, tokenDigest string, expiresAt time.Time) error {
+	uid, err := toUUID(userID)
+	if err != nil {
+		return err
+	}
+	_, err = s.q.CreateEnrollmentAuthorization(ctx, db.CreateEnrollmentAuthorizationParams{
+		UserID:      uid,
+		Purpose:     purpose,
+		TokenDigest: tokenDigest,
+		ExpiresAt:   expiresAt.UTC(),
+	})
+	return err
+}
+
 // ConsumeEnrollmentAuthTx atomically locks and consumes a single-use, purpose-bound enrollment token.
 func (s *PostgresStore) ConsumeEnrollmentAuthTx(ctx context.Context, rawToken, purpose string, now time.Time) (string, error) {
 	digest := HashEnrollmentToken(rawToken)

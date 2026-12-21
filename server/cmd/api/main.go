@@ -10,6 +10,7 @@ import (
 	"os/signal"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -60,6 +61,7 @@ func run() error {
 	)
 
 	var authHandler *auth.Handler
+	var signupSvc *auth.SignupService
 	if cfg.OTPHMACSecret != "" {
 		otpGen, err := otp.NewGenerator([]byte(cfg.OTPHMACSecret), cfg.OTPLength)
 		if err != nil {
@@ -92,7 +94,7 @@ func run() error {
 		usersRepo := users.NewPostgresRepository(pool)
 		usersSvc := users.NewRegistrationService(usersRepo, nil, nil)
 		authStore := auth.NewPostgresStore(pool)
-		signupSvc := auth.NewSignupService(
+		signupSvc = auth.NewSignupService(
 			usersSvc,
 			authStore,
 			otpGen,
@@ -161,6 +163,18 @@ func run() error {
 				return fmt.Errorf("webauthn configuration error: %w", err)
 			}
 			waStore := webauthn.NewPostgresStore(pool)
+			if signupSvc != nil {
+				signupSvc.SetEnrollmentIssuer(func(ctx context.Context, userID string, now time.Time) (string, error) {
+					rawTok, digestHex, err := webauthn.GenerateEnrollmentToken()
+					if err != nil {
+						return "", err
+					}
+					if err := waStore.SaveEnrollmentAuth(ctx, userID, "initial_passkey_enrollment", digestHex, now.Add(webauthn.DefaultEnrollmentAuthTTL)); err != nil {
+						return "", err
+					}
+					return rawTok, nil
+				})
+			}
 			waSvc := webauthn.NewService(waEngine, waStore, sessionSvc, waCfg, nil)
 			webauthnHandler = webauthn.NewHandler(waSvc)
 		}
