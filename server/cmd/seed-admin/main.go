@@ -37,9 +37,18 @@ func run() error {
 	}
 	defer pool.Close()
 
-	// Refuse repeated bootstrap so this CLI cannot bypass super_admin RBAC later.
+	// Serialize initial bootstrap with a transaction-scoped advisory lock so
+	// concurrent invocations cannot both create a super_admin account.
+	lockTx, err := pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin bootstrap lock tx: %w", err)
+	}
+	defer func() { _ = lockTx.Rollback(ctx) }()
+	if _, err := lockTx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('valufi-admin-bootstrap', 0))`); err != nil {
+		return fmt.Errorf("acquire bootstrap lock: %w", err)
+	}
 	var existing int
-	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM admin_users WHERE role = 'super_admin'`).Scan(&existing); err != nil {
+	if err := lockTx.QueryRow(ctx, `SELECT COUNT(*) FROM admin_users WHERE role = 'super_admin'`).Scan(&existing); err != nil {
 		return fmt.Errorf("check existing super_admin: %w", err)
 	}
 	if existing > 0 {
