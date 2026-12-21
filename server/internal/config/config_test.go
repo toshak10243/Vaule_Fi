@@ -46,12 +46,13 @@ func TestLoadFromLookup_Defaults(t *testing.T) {
 
 func TestLoadFromLookup_ProductionMode(t *testing.T) {
 	cfg, err := LoadFromLookup(mapLookup(map[string]string{
-		"APP_ENV":         "production",
-		"PORT":            "9090",
-		"DATABASE_URL":    "postgresql://prod_user:pw@db.internal:5432/valufi?sslmode=require",
-		"ALLOWED_ORIGINS": "https://admin.valufi.example, https://app.valufi.example",
-		"OTP_HMAC_SECRET": "0123456789abcdef0123456789abcdef",
-		"EMAIL_PROVIDER":  "resend",
+		"APP_ENV":            "production",
+		"PORT":               "9090",
+		"DATABASE_URL":       "postgresql://prod_user:pw@db.internal:5432/valufi?sslmode=require",
+		"ALLOWED_ORIGINS":    "https://admin.valufi.example, https://app.valufi.example",
+		"OTP_HMAC_SECRET":    "0123456789abcdef0123456789abcdef",
+		"JWT_SIGNING_SECRET": "fedcba9876543210fedcba9876543210",
+		"EMAIL_PROVIDER":     "resend",
 	}))
 	if err != nil {
 		t.Fatalf("expected valid prod config, got error: %v", err)

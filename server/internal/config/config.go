@@ -63,6 +63,12 @@ type Config struct {
 	SMTPUser    string
 	SMTPPass    string
 	SMTPFrom    string
+
+	// P1 Module C: Session & JWT configuration (JWTSigningSecret must never be logged).
+	JWTSigningSecret string
+	AccessTokenTTL   time.Duration
+	RefreshTokenTTL  time.Duration
+	RefreshIdleTTL   time.Duration
 }
 
 // Load loads optional .env variables (without overriding already-set process env vars),
@@ -215,6 +221,19 @@ func LoadFromLookup(lookup func(string) (string, bool)) (Config, error) {
 		smtpTLSMode = "starttls"
 	}
 
+	accessTokenTTL, err := parseDurationDefault(get("ACCESS_TOKEN_TTL"), 15*time.Minute, "ACCESS_TOKEN_TTL")
+	if err != nil {
+		errs = append(errs, err)
+	}
+	refreshTokenTTL, err := parseDurationDefault(get("REFRESH_TOKEN_TTL"), 720*time.Hour, "REFRESH_TOKEN_TTL")
+	if err != nil {
+		errs = append(errs, err)
+	}
+	refreshIdleTTL, err := parseDurationDefault(get("REFRESH_IDLE_TTL"), 168*time.Hour, "REFRESH_IDLE_TTL")
+	if err != nil {
+		errs = append(errs, err)
+	}
+
 	cfg := Config{
 		AppName:               appName,
 		AppEnv:                appEnv,
@@ -249,6 +268,10 @@ func LoadFromLookup(lookup func(string) (string, bool)) (Config, error) {
 		SMTPUser:              get("SMTP_USER"),
 		SMTPPass:              get("SMTP_PASS"),
 		SMTPFrom:              get("SMTP_FROM"),
+		JWTSigningSecret:      get("JWT_SIGNING_SECRET"),
+		AccessTokenTTL:        accessTokenTTL,
+		RefreshTokenTTL:       refreshTokenTTL,
+		RefreshIdleTTL:        refreshIdleTTL,
 	}
 
 	if err := cfg.Validate(); err != nil {
@@ -350,8 +373,31 @@ func (c Config) Validate() error {
 		if c.EmailProvider == "" || c.EmailProvider == "fake" {
 			errs = append(errs, errors.New("EMAIL_PROVIDER cannot be empty or fake in staging/production"))
 		}
-	} else if c.OTPHMACSecret != "" && len(c.OTPHMACSecret) < 32 {
-		errs = append(errs, errors.New("OTP_HMAC_SECRET must be at least 32 bytes when configured"))
+		if len(c.JWTSigningSecret) < 32 {
+			errs = append(errs, errors.New("JWT_SIGNING_SECRET must be at least 32 bytes in staging/production"))
+		}
+	} else {
+		if c.OTPHMACSecret != "" && len(c.OTPHMACSecret) < 32 {
+			errs = append(errs, errors.New("OTP_HMAC_SECRET must be at least 32 bytes when configured"))
+		}
+		if c.JWTSigningSecret != "" && len(c.JWTSigningSecret) < 32 {
+			errs = append(errs, errors.New("JWT_SIGNING_SECRET must be at least 32 bytes when configured"))
+		}
+	}
+	if c.AccessTokenTTL <= 0 {
+		errs = append(errs, errors.New("ACCESS_TOKEN_TTL must be positive"))
+	}
+	if c.RefreshTokenTTL <= 0 {
+		errs = append(errs, errors.New("REFRESH_TOKEN_TTL must be positive"))
+	}
+	if c.RefreshIdleTTL <= 0 {
+		errs = append(errs, errors.New("REFRESH_IDLE_TTL must be positive"))
+	}
+	if c.RefreshIdleTTL > c.RefreshTokenTTL {
+		errs = append(errs, errors.New("REFRESH_IDLE_TTL cannot exceed REFRESH_TOKEN_TTL"))
+	}
+	if c.OTPHMACSecret != "" && c.JWTSigningSecret != "" && c.OTPHMACSecret == c.JWTSigningSecret {
+		errs = append(errs, errors.New("JWT_SIGNING_SECRET must be distinct from OTP_HMAC_SECRET"))
 	}
 	if c.OTPLength < 6 || c.OTPLength > 10 {
 		errs = append(errs, errors.New("OTP_LENGTH must be between 6 and 10"))

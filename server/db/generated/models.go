@@ -10,6 +10,33 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type PasskeyCredential struct {
+	ID           pgtype.UUID        `json:"id"`
+	UserID       pgtype.UUID        `json:"user_id"`
+	DeviceID     pgtype.UUID        `json:"device_id"`
+	CredentialID string             `json:"credential_id"`
+	PublicKey    []byte             `json:"public_key"`
+	SignCount    int64              `json:"sign_count"`
+	Transports   []string           `json:"transports"`
+	LastUsedAt   pgtype.Timestamptz `json:"last_used_at"`
+	RevokedAt    pgtype.Timestamptz `json:"revoked_at"`
+	CreatedAt    time.Time          `json:"created_at"`
+}
+
+type RefreshSession struct {
+	ID            pgtype.UUID        `json:"id"`
+	UserID        pgtype.UUID        `json:"user_id"`
+	DeviceID      pgtype.UUID        `json:"device_id"`
+	TokenDigest   string             `json:"token_digest"`
+	FamilyID      pgtype.UUID        `json:"family_id"`
+	ExpiresAt     time.Time          `json:"expires_at"`
+	IdleExpiresAt time.Time          `json:"idle_expires_at"`
+	RotatedAt     pgtype.Timestamptz `json:"rotated_at"`
+	RevokedAt     pgtype.Timestamptz `json:"revoked_at"`
+	ReplacedBy    pgtype.UUID        `json:"replaced_by"`
+	CreatedAt     time.Time          `json:"created_at"`
+}
+
 type ServiceMetadatum struct {
 	Key       string    `json:"key"`
 	Value     string    `json:"value"`
@@ -26,6 +53,17 @@ type User struct {
 	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
 	CreatedAt       time.Time          `json:"created_at"`
 	UpdatedAt       time.Time          `json:"updated_at"`
+}
+
+type UserDevice struct {
+	ID          pgtype.UUID        `json:"id"`
+	UserID      pgtype.UUID        `json:"user_id"`
+	InstallID   string             `json:"install_id"`
+	DeviceLabel string             `json:"device_label"`
+	Platform    string             `json:"platform"`
+	EnrolledAt  time.Time          `json:"enrolled_at"`
+	LastSeenAt  time.Time          `json:"last_seen_at"`
+	RevokedAt   pgtype.Timestamptz `json:"revoked_at"`
 }
 
 type VerificationChallenge struct {
