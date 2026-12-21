@@ -11,15 +11,28 @@ import (
 	"valufi/server/internal/health"
 	"valufi/server/internal/httpx"
 	"valufi/server/internal/middleware"
+	"valufi/server/internal/sessions"
 )
 
 // NewRouter builds the configured Gin engine with centralized error handling and health routes.
 func NewRouter(cfg config.Config, logger *slog.Logger, pinger health.Pinger) *gin.Engine {
-	return NewRouterWithAuth(cfg, logger, pinger, nil)
+	return NewRouterWithModules(cfg, logger, pinger, nil, nil, nil)
 }
 
 // NewRouterWithAuth builds the configured Gin engine and optionally mounts API v1 auth routes.
 func NewRouterWithAuth(cfg config.Config, logger *slog.Logger, pinger health.Pinger, authHandler *auth.Handler) *gin.Engine {
+	return NewRouterWithModules(cfg, logger, pinger, authHandler, nil, nil)
+}
+
+// NewRouterWithModules builds the configured Gin engine with optional auth and session modules.
+func NewRouterWithModules(
+	cfg config.Config,
+	logger *slog.Logger,
+	pinger health.Pinger,
+	authHandler *auth.Handler,
+	sessionHandler *sessions.Handler,
+	authMW gin.HandlerFunc,
+) *gin.Engine {
 	gin.SetMode(cfg.GinMode)
 
 	r := gin.New()
@@ -49,6 +62,9 @@ func NewRouterWithAuth(cfg config.Config, logger *slog.Logger, pinger health.Pin
 	healthHandler.RegisterRoutes(apiV1)
 	if authHandler != nil {
 		authHandler.RegisterRoutes(apiV1)
+	}
+	if sessionHandler != nil && authMW != nil {
+		sessionHandler.RegisterRoutes(apiV1, authMW)
 	}
 
 	return r

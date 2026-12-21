@@ -10,13 +10,17 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/gin-gonic/gin"
+
 	"valufi/server/internal/auth"
 	"valufi/server/internal/config"
 	"valufi/server/internal/email"
+	"valufi/server/internal/middleware"
 	"valufi/server/internal/otp"
 	"valufi/server/internal/platform/database"
 	"valufi/server/internal/platform/logging"
 	"valufi/server/internal/server"
+	"valufi/server/internal/sessions"
 	"valufi/server/internal/users"
 )
 
@@ -104,7 +108,35 @@ func run() error {
 		authHandler = auth.NewHandler(signupSvc)
 	}
 
-	router := server.NewRouterWithAuth(cfg, logger, pool, authHandler)
+	var sessionHandler *sessions.Handler
+	var authMW gin.HandlerFunc
+	if cfg.JWTSigningSecret != "" {
+		tokenMgr, err := sessions.NewTokenManager(
+			[]byte(cfg.JWTSigningSecret),
+			sessions.DefaultIssuer,
+			sessions.DefaultAudience,
+			cfg.AccessTokenTTL,
+			nil,
+		)
+		if err != nil {
+			return fmt.Errorf("jwt configuration error: %w", err)
+		}
+		sessionStore := sessions.NewPostgresStore(pool)
+		sessionSvc := sessions.NewService(
+			sessionStore,
+			tokenMgr,
+			sessions.Policy{
+				RefreshTTL: cfg.RefreshTokenTTL,
+				IdleTTL:    cfg.RefreshIdleTTL,
+			},
+			nil,
+			nil,
+		)
+		sessionHandler = sessions.NewHandler(sessionSvc)
+		authMW = middleware.RequireAuth(sessionSvc)
+	}
+
+	router := server.NewRouterWithModules(cfg, logger, pool, authHandler, sessionHandler, authMW)
 
 	httpServer := &http.Server{
 		Addr:              cfg.Address(),

@@ -17,17 +17,28 @@ type Querier interface {
 	CountRecentChallengesByIP(ctx context.Context, arg CountRecentChallengesByIPParams) (int64, error)
 	CountRecentChallengesByRecipient(ctx context.Context, arg CountRecentChallengesByRecipientParams) (int64, error)
 	CreatePendingUser(ctx context.Context, arg CreatePendingUserParams) (User, error)
+	CreateRefreshSession(ctx context.Context, arg CreateRefreshSessionParams) (RefreshSession, error)
 	CreateVerificationChallenge(ctx context.Context, arg CreateVerificationChallengeParams) (VerificationChallenge, error)
 	DeleteServiceMetadata(ctx context.Context, key string) error
 	GetLatestChallengeForUserPurpose(ctx context.Context, arg GetLatestChallengeForUserPurposeParams) (VerificationChallenge, error)
+	GetRefreshSessionByDigestForUpdate(ctx context.Context, tokenDigest string) (RefreshSession, error)
 	GetServiceMetadata(ctx context.Context, key string) (ServiceMetadatum, error)
 	GetUserByEmailNormalized(ctx context.Context, emailNormalized string) (User, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 	GetVerificationChallengeForUpdate(ctx context.Context, id pgtype.UUID) (VerificationChallenge, error)
 	IncrementChallengeAttempts(ctx context.Context, id pgtype.UUID) (int32, error)
+	ListActiveUserSessions(ctx context.Context, arg ListActiveUserSessionsParams) ([]RefreshSession, error)
+	ListUserDevices(ctx context.Context, userID pgtype.UUID) ([]UserDevice, error)
+	MarkRefreshSessionRotated(ctx context.Context, arg MarkRefreshSessionRotatedParams) error
 	RevokeActiveChallengesForUserPurpose(ctx context.Context, arg RevokeActiveChallengesForUserPurposeParams) error
+	RevokeAllUserSessions(ctx context.Context, arg RevokeAllUserSessionsParams) error
 	RevokeChallengeByID(ctx context.Context, arg RevokeChallengeByIDParams) error
+	RevokeRefreshSessionFamily(ctx context.Context, arg RevokeRefreshSessionFamilyParams) error
+	RevokeSessionsByDevice(ctx context.Context, arg RevokeSessionsByDeviceParams) error
+	RevokeUserDevice(ctx context.Context, arg RevokeUserDeviceParams) (UserDevice, error)
+	RevokeUserSession(ctx context.Context, arg RevokeUserSessionParams) (RefreshSession, error)
 	UpsertServiceMetadata(ctx context.Context, arg UpsertServiceMetadataParams) (ServiceMetadatum, error)
+	UpsertUserDevice(ctx context.Context, arg UpsertUserDeviceParams) (UserDevice, error)
 }
 
 var _ Querier = (*Queries)(nil)
