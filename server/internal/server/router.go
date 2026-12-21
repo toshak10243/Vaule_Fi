@@ -12,6 +12,7 @@ import (
 	"valufi/server/internal/httpx"
 	"valufi/server/internal/middleware"
 	"valufi/server/internal/sessions"
+	"valufi/server/internal/webauthn"
 )
 
 // NewRouter builds the configured Gin engine with centralized error handling and health routes.
@@ -31,6 +32,19 @@ func NewRouterWithModules(
 	pinger health.Pinger,
 	authHandler *auth.Handler,
 	sessionHandler *sessions.Handler,
+	authMW gin.HandlerFunc,
+) *gin.Engine {
+	return NewRouterWithWebAuthn(cfg, logger, pinger, authHandler, sessionHandler, nil, authMW)
+}
+
+// NewRouterWithWebAuthn builds the configured Gin engine with auth, session, and WebAuthn passkey modules.
+func NewRouterWithWebAuthn(
+	cfg config.Config,
+	logger *slog.Logger,
+	pinger health.Pinger,
+	authHandler *auth.Handler,
+	sessionHandler *sessions.Handler,
+	webauthnHandler *webauthn.Handler,
 	authMW gin.HandlerFunc,
 ) *gin.Engine {
 	gin.SetMode(cfg.GinMode)
@@ -65,6 +79,9 @@ func NewRouterWithModules(
 	}
 	if sessionHandler != nil && authMW != nil {
 		sessionHandler.RegisterRoutes(apiV1, authMW)
+	}
+	if webauthnHandler != nil && authMW != nil {
+		webauthnHandler.RegisterRoutes(apiV1, authMW)
 	}
 
 	return r

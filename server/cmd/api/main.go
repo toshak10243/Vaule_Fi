@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
 	"github.com/gin-gonic/gin"
@@ -22,6 +23,7 @@ import (
 	"valufi/server/internal/server"
 	"valufi/server/internal/sessions"
 	"valufi/server/internal/users"
+	"valufi/server/internal/webauthn"
 )
 
 func main() {
@@ -109,6 +111,7 @@ func run() error {
 	}
 
 	var sessionHandler *sessions.Handler
+	var webauthnHandler *webauthn.Handler
 	var authMW gin.HandlerFunc
 	if cfg.JWTSigningSecret != "" {
 		tokenMgr, err := sessions.NewTokenManager(
@@ -134,9 +137,31 @@ func run() error {
 		)
 		sessionHandler = sessions.NewHandler(sessionSvc)
 		authMW = middleware.RequireAuth(sessionSvc)
+
+		if rpID := strings.TrimSpace(os.Getenv("AUTH_RP_ID")); rpID != "" {
+			originsRaw := strings.TrimSpace(os.Getenv("AUTH_ALLOWED_ORIGINS"))
+			var origins []string
+			for _, o := range strings.Split(originsRaw, ",") {
+				if trimmed := strings.TrimSpace(o); trimmed != "" {
+					origins = append(origins, trimmed)
+				}
+			}
+			waCfg := webauthn.Config{
+				RPDisplayName: "ValuFi",
+				RPID:          rpID,
+				RPOrigins:     origins,
+			}
+			waEngine, err := webauthn.NewEngine(waCfg)
+			if err != nil {
+				return fmt.Errorf("webauthn configuration error: %w", err)
+			}
+			waStore := webauthn.NewPostgresStore(pool)
+			waSvc := webauthn.NewService(waEngine, waStore, sessionSvc, waCfg, nil)
+			webauthnHandler = webauthn.NewHandler(waSvc)
+		}
 	}
 
-	router := server.NewRouterWithModules(cfg, logger, pool, authHandler, sessionHandler, authMW)
+	router := server.NewRouterWithWebAuthn(cfg, logger, pool, authHandler, sessionHandler, webauthnHandler, authMW)
 
 	httpServer := &http.Server{
 		Addr:              cfg.Address(),

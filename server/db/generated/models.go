@@ -23,6 +23,17 @@ type PasskeyCredential struct {
 	CreatedAt    time.Time          `json:"created_at"`
 }
 
+type PasskeyEnrollmentAuthorization struct {
+	ID          pgtype.UUID        `json:"id"`
+	UserID      pgtype.UUID        `json:"user_id"`
+	Purpose     string             `json:"purpose"`
+	TokenDigest string             `json:"token_digest"`
+	ExpiresAt   time.Time          `json:"expires_at"`
+	ConsumedAt  pgtype.Timestamptz `json:"consumed_at"`
+	RevokedAt   pgtype.Timestamptz `json:"revoked_at"`
+	CreatedAt   time.Time          `json:"created_at"`
+}
+
 type RefreshSession struct {
 	ID            pgtype.UUID        `json:"id"`
 	UserID        pgtype.UUID        `json:"user_id"`
@@ -80,4 +91,15 @@ type VerificationChallenge struct {
 	RevokedAt                pgtype.Timestamptz `json:"revoked_at"`
 	RequestIp                string             `json:"request_ip"`
 	CreatedAt                time.Time          `json:"created_at"`
+}
+
+type WebauthnChallenge struct {
+	ID           pgtype.UUID        `json:"id"`
+	UserID       pgtype.UUID        `json:"user_id"`
+	Ceremony     string             `json:"ceremony"`
+	ChallengeB64 string             `json:"challenge_b64"`
+	SessionJson  []byte             `json:"session_json"`
+	ExpiresAt    time.Time          `json:"expires_at"`
+	ConsumedAt   pgtype.Timestamptz `json:"consumed_at"`
+	CreatedAt    time.Time          `json:"created_at"`
 }
