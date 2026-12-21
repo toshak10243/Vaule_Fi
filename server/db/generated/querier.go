@@ -13,18 +13,25 @@ import (
 type Querier interface {
 	AcquireAdvisoryXactLock(ctx context.Context, dollar_1 string) error
 	ActivatePendingUser(ctx context.Context, arg ActivatePendingUserParams) (User, error)
+	ConsumeEnrollmentAuthorization(ctx context.Context, arg ConsumeEnrollmentAuthorizationParams) (PasskeyEnrollmentAuthorization, error)
 	ConsumeVerificationChallenge(ctx context.Context, arg ConsumeVerificationChallengeParams) (VerificationChallenge, error)
+	ConsumeWebAuthnChallenge(ctx context.Context, arg ConsumeWebAuthnChallengeParams) (WebauthnChallenge, error)
 	CountRecentChallengesByIP(ctx context.Context, arg CountRecentChallengesByIPParams) (int64, error)
 	CountRecentChallengesByRecipient(ctx context.Context, arg CountRecentChallengesByRecipientParams) (int64, error)
 	CountReferralsByReferrer(ctx context.Context, referrerUserID pgtype.UUID) (int64, error)
+	CreateEnrollmentAuthorization(ctx context.Context, arg CreateEnrollmentAuthorizationParams) (PasskeyEnrollmentAuthorization, error)
+	CreatePasskeyCredential(ctx context.Context, arg CreatePasskeyCredentialParams) (PasskeyCredential, error)
 	CreatePendingUser(ctx context.Context, arg CreatePendingUserParams) (User, error)
 	CreateReferralAttribution(ctx context.Context, arg CreateReferralAttributionParams) (ReferralAttribution, error)
 	CreateReferralCode(ctx context.Context, arg CreateReferralCodeParams) (ReferralCode, error)
 	CreateRefreshSession(ctx context.Context, arg CreateRefreshSessionParams) (RefreshSession, error)
 	CreateVerificationChallenge(ctx context.Context, arg CreateVerificationChallengeParams) (VerificationChallenge, error)
+	CreateWebAuthnChallenge(ctx context.Context, arg CreateWebAuthnChallengeParams) (WebauthnChallenge, error)
 	DeleteServiceMetadata(ctx context.Context, key string) error
 	GetActiveReferralCode(ctx context.Context, code string) (ReferralCode, error)
+	GetEnrollmentAuthorizationForUpdate(ctx context.Context, arg GetEnrollmentAuthorizationForUpdateParams) (PasskeyEnrollmentAuthorization, error)
 	GetLatestChallengeForUserPurpose(ctx context.Context, arg GetLatestChallengeForUserPurposeParams) (VerificationChallenge, error)
+	GetPasskeyCredentialByID(ctx context.Context, credentialID string) (PasskeyCredential, error)
 	GetReferralAttributionByReferredUser(ctx context.Context, referredUserID pgtype.UUID) (ReferralAttribution, error)
 	GetReferralCodeByUser(ctx context.Context, userID pgtype.UUID) (ReferralCode, error)
 	GetRefreshSessionByDigestForUpdate(ctx context.Context, tokenDigest string) (RefreshSession, error)
@@ -34,17 +41,22 @@ type Querier interface {
 	GetUserPreferences(ctx context.Context, userID pgtype.UUID) (UserPreference, error)
 	GetUserProfile(ctx context.Context, userID pgtype.UUID) (UserProfile, error)
 	GetVerificationChallengeForUpdate(ctx context.Context, id pgtype.UUID) (VerificationChallenge, error)
+	GetWebAuthnChallengeForUpdate(ctx context.Context, arg GetWebAuthnChallengeForUpdateParams) (WebauthnChallenge, error)
 	IncrementChallengeAttempts(ctx context.Context, id pgtype.UUID) (int32, error)
+	ListActivePasskeyCredentialsByUser(ctx context.Context, userID pgtype.UUID) ([]PasskeyCredential, error)
 	ListActiveUserSessions(ctx context.Context, arg ListActiveUserSessionsParams) ([]RefreshSession, error)
 	ListUserDevices(ctx context.Context, userID pgtype.UUID) ([]UserDevice, error)
 	MarkRefreshSessionRotated(ctx context.Context, arg MarkRefreshSessionRotatedParams) error
 	RevokeActiveChallengesForUserPurpose(ctx context.Context, arg RevokeActiveChallengesForUserPurposeParams) error
 	RevokeAllUserSessions(ctx context.Context, arg RevokeAllUserSessionsParams) error
 	RevokeChallengeByID(ctx context.Context, arg RevokeChallengeByIDParams) error
+	RevokePasskeyCredential(ctx context.Context, arg RevokePasskeyCredentialParams) (PasskeyCredential, error)
 	RevokeRefreshSessionFamily(ctx context.Context, arg RevokeRefreshSessionFamilyParams) error
 	RevokeSessionsByDevice(ctx context.Context, arg RevokeSessionsByDeviceParams) error
 	RevokeUserDevice(ctx context.Context, arg RevokeUserDeviceParams) (UserDevice, error)
+	RevokeUserEnrollmentAuthorizations(ctx context.Context, arg RevokeUserEnrollmentAuthorizationsParams) error
 	RevokeUserSession(ctx context.Context, arg RevokeUserSessionParams) (RefreshSession, error)
+	UpdatePasskeySignCount(ctx context.Context, arg UpdatePasskeySignCountParams) (PasskeyCredential, error)
 	UpsertServiceMetadata(ctx context.Context, arg UpsertServiceMetadataParams) (ServiceMetadatum, error)
 	UpsertUserDevice(ctx context.Context, arg UpsertUserDeviceParams) (UserDevice, error)
 	UpsertUserPreferences(ctx context.Context, arg UpsertUserPreferencesParams) (UserPreference, error)
