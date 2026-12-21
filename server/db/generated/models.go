@@ -23,6 +23,22 @@ type PasskeyCredential struct {
 	CreatedAt    time.Time          `json:"created_at"`
 }
 
+type ReferralAttribution struct {
+	ID             pgtype.UUID `json:"id"`
+	ReferrerUserID pgtype.UUID `json:"referrer_user_id"`
+	ReferredUserID pgtype.UUID `json:"referred_user_id"`
+	ReferralCodeID pgtype.UUID `json:"referral_code_id"`
+	AttributedAt   time.Time   `json:"attributed_at"`
+}
+
+type ReferralCode struct {
+	ID        pgtype.UUID `json:"id"`
+	UserID    pgtype.UUID `json:"user_id"`
+	Code      string      `json:"code"`
+	IsActive  bool        `json:"is_active"`
+	CreatedAt time.Time   `json:"created_at"`
+}
+
 type RefreshSession struct {
 	ID            pgtype.UUID        `json:"id"`
 	UserID        pgtype.UUID        `json:"user_id"`
@@ -64,6 +80,22 @@ type UserDevice struct {
 	EnrolledAt  time.Time          `json:"enrolled_at"`
 	LastSeenAt  time.Time          `json:"last_seen_at"`
 	RevokedAt   pgtype.Timestamptz `json:"revoked_at"`
+}
+
+type UserPreference struct {
+	UserID            pgtype.UUID `json:"user_id"`
+	PreferredLanguage string      `json:"preferred_language"`
+	PreferredCurrency string      `json:"preferred_currency"`
+	Timezone          string      `json:"timezone"`
+	CreatedAt         time.Time   `json:"created_at"`
+	UpdatedAt         time.Time   `json:"updated_at"`
+}
+
+type UserProfile struct {
+	UserID      pgtype.UUID `json:"user_id"`
+	DisplayName string      `json:"display_name"`
+	CreatedAt   time.Time   `json:"created_at"`
+	UpdatedAt   time.Time   `json:"updated_at"`
 }
 
 type VerificationChallenge struct {

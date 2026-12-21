@@ -19,6 +19,7 @@ import (
 	"valufi/server/internal/otp"
 	"valufi/server/internal/platform/database"
 	"valufi/server/internal/platform/logging"
+	"valufi/server/internal/profiles"
 	"valufi/server/internal/server"
 	"valufi/server/internal/sessions"
 	"valufi/server/internal/users"
@@ -109,6 +110,7 @@ func run() error {
 	}
 
 	var sessionHandler *sessions.Handler
+	var profileHandler *profiles.Handler
 	var authMW gin.HandlerFunc
 	if cfg.JWTSigningSecret != "" {
 		tokenMgr, err := sessions.NewTokenManager(
@@ -133,10 +135,13 @@ func run() error {
 			nil,
 		)
 		sessionHandler = sessions.NewHandler(sessionSvc)
+		profileRepo := profiles.NewPostgresRepository(pool)
+		profileSvc := profiles.NewService(profileRepo, nil, nil)
+		profileHandler = profiles.NewHandler(profileSvc)
 		authMW = middleware.RequireAuth(sessionSvc)
 	}
 
-	router := server.NewRouterWithModules(cfg, logger, pool, authHandler, sessionHandler, authMW)
+	router := server.NewRouterWithAllModules(cfg, logger, pool, authHandler, sessionHandler, profileHandler, authMW)
 
 	httpServer := &http.Server{
 		Addr:              cfg.Address(),
