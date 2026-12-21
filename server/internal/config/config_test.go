@@ -50,6 +50,8 @@ func TestLoadFromLookup_ProductionMode(t *testing.T) {
 		"PORT":            "9090",
 		"DATABASE_URL":    "postgresql://prod_user:pw@db.internal:5432/valufi?sslmode=require",
 		"ALLOWED_ORIGINS": "https://admin.valufi.example, https://app.valufi.example",
+		"OTP_HMAC_SECRET": "0123456789abcdef0123456789abcdef",
+		"EMAIL_PROVIDER":  "resend",
 	}))
 	if err != nil {
 		t.Fatalf("expected valid prod config, got error: %v", err)
@@ -132,8 +134,59 @@ func TestLoadFromLookup_ValidationErrors(t *testing.T) {
 				"APP_ENV":         "production",
 				"ALLOWED_ORIGINS": "*",
 				"DATABASE_URL":    "postgres://u:p@localhost:5432/valufi",
+				"OTP_HMAC_SECRET": "0123456789abcdef0123456789abcdef",
+				"EMAIL_PROVIDER":  "resend",
 			},
 			wantSub: "invalid origin in ALLOWED_ORIGINS",
+		},
+		{
+			name: "fake email provider rejected in staging",
+			env: map[string]string{
+				"APP_ENV":         "staging",
+				"DATABASE_URL":    "postgres://u:p@localhost:5432/valufi_staging",
+				"OTP_HMAC_SECRET": "0123456789abcdef0123456789abcdef",
+				"EMAIL_PROVIDER":  "fake",
+			},
+			wantSub: "EMAIL_PROVIDER cannot be empty or fake",
+		},
+		{
+			name: "fake email provider rejected in production",
+			env: map[string]string{
+				"APP_ENV":         "production",
+				"DATABASE_URL":    "postgres://u:p@localhost:5432/valufi",
+				"OTP_HMAC_SECRET": "0123456789abcdef0123456789abcdef",
+				"EMAIL_PROVIDER":  "fake",
+			},
+			wantSub: "EMAIL_PROVIDER cannot be empty or fake",
+		},
+		{
+			name: "weak otp secret rejected in production",
+			env: map[string]string{
+				"APP_ENV":         "production",
+				"DATABASE_URL":    "postgres://u:p@localhost:5432/valufi",
+				"OTP_HMAC_SECRET": "too-short",
+				"EMAIL_PROVIDER":  "resend",
+			},
+			wantSub: "OTP_HMAC_SECRET must be at least 32 bytes",
+		},
+		{
+			name: "smtp provider requires credentials and disallows plaintext",
+			env: map[string]string{
+				"APP_ENV":        "development",
+				"DATABASE_URL":   "postgres://u:p@localhost:5432/valufi_dev",
+				"EMAIL_PROVIDER": "smtp",
+				"SMTP_TLS_MODE":  "none",
+			},
+			wantSub: "SMTP_TLS_MODE must be starttls or tls",
+		},
+		{
+			name: "smtp provider rejects missing host/user/pass/from",
+			env: map[string]string{
+				"APP_ENV":        "development",
+				"DATABASE_URL":   "postgres://u:p@localhost:5432/valufi_dev",
+				"EMAIL_PROVIDER": "smtp",
+			},
+			wantSub: "SMTP_HOST is required",
 		},
 	}
 

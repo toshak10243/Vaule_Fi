@@ -6,6 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"valufi/server/internal/auth"
 	"valufi/server/internal/config"
 	"valufi/server/internal/health"
 	"valufi/server/internal/httpx"
@@ -14,6 +15,11 @@ import (
 
 // NewRouter builds the configured Gin engine with centralized error handling and health routes.
 func NewRouter(cfg config.Config, logger *slog.Logger, pinger health.Pinger) *gin.Engine {
+	return NewRouterWithAuth(cfg, logger, pinger, nil)
+}
+
+// NewRouterWithAuth builds the configured Gin engine and optionally mounts API v1 auth routes.
+func NewRouterWithAuth(cfg config.Config, logger *slog.Logger, pinger health.Pinger, authHandler *auth.Handler) *gin.Engine {
 	gin.SetMode(cfg.GinMode)
 
 	r := gin.New()
@@ -41,6 +47,9 @@ func NewRouter(cfg config.Config, logger *slog.Logger, pinger health.Pinger) *gi
 
 	apiV1 := r.Group("/api/v1")
 	healthHandler.RegisterRoutes(apiV1)
+	if authHandler != nil {
+		authHandler.RegisterRoutes(apiV1)
+	}
 
 	return r
 }

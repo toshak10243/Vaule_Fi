@@ -11,12 +11,22 @@ import (
 )
 
 type Querier interface {
+	AcquireAdvisoryXactLock(ctx context.Context, dollar_1 string) error
 	ActivatePendingUser(ctx context.Context, arg ActivatePendingUserParams) (User, error)
+	ConsumeVerificationChallenge(ctx context.Context, arg ConsumeVerificationChallengeParams) (VerificationChallenge, error)
+	CountRecentChallengesByIP(ctx context.Context, arg CountRecentChallengesByIPParams) (int64, error)
+	CountRecentChallengesByRecipient(ctx context.Context, arg CountRecentChallengesByRecipientParams) (int64, error)
 	CreatePendingUser(ctx context.Context, arg CreatePendingUserParams) (User, error)
+	CreateVerificationChallenge(ctx context.Context, arg CreateVerificationChallengeParams) (VerificationChallenge, error)
 	DeleteServiceMetadata(ctx context.Context, key string) error
+	GetLatestChallengeForUserPurpose(ctx context.Context, arg GetLatestChallengeForUserPurposeParams) (VerificationChallenge, error)
 	GetServiceMetadata(ctx context.Context, key string) (ServiceMetadatum, error)
 	GetUserByEmailNormalized(ctx context.Context, emailNormalized string) (User, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
+	GetVerificationChallengeForUpdate(ctx context.Context, id pgtype.UUID) (VerificationChallenge, error)
+	IncrementChallengeAttempts(ctx context.Context, id pgtype.UUID) (int32, error)
+	RevokeActiveChallengesForUserPurpose(ctx context.Context, arg RevokeActiveChallengesForUserPurposeParams) error
+	RevokeChallengeByID(ctx context.Context, arg RevokeChallengeByIDParams) error
 	UpsertServiceMetadata(ctx context.Context, arg UpsertServiceMetadataParams) (ServiceMetadatum, error)
 }
 

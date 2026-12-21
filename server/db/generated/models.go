@@ -27,3 +27,19 @@ type User struct {
 	CreatedAt       time.Time          `json:"created_at"`
 	UpdatedAt       time.Time          `json:"updated_at"`
 }
+
+type VerificationChallenge struct {
+	ID                       pgtype.UUID        `json:"id"`
+	UserID                   pgtype.UUID        `json:"user_id"`
+	RecipientEmailNormalized string             `json:"recipient_email_normalized"`
+	Purpose                  string             `json:"purpose"`
+	CodeDigest               string             `json:"code_digest"`
+	ExpiresAt                time.Time          `json:"expires_at"`
+	Attempts                 int32              `json:"attempts"`
+	MaxAttempts              int32              `json:"max_attempts"`
+	ResendAfter              time.Time          `json:"resend_after"`
+	ConsumedAt               pgtype.Timestamptz `json:"consumed_at"`
+	RevokedAt                pgtype.Timestamptz `json:"revoked_at"`
+	RequestIp                string             `json:"request_ip"`
+	CreatedAt                time.Time          `json:"created_at"`
+}
