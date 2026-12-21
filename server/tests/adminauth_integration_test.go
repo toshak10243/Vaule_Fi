@@ -35,8 +35,8 @@ func TestAdminAuthIntegration_EncryptedTOTPReplayAndSessionLifecycle(t *testing.
 	var adminID string
 	email := fmt.Sprintf("admin-%d@valufi.example", time.Now().UnixNano())
 	if err := pool.QueryRow(ctx, `
-		INSERT INTO admin_users (email, display_name, role, status, mfa_required)
-		VALUES ($1, 'Test Admin', 'super_admin', 'active', TRUE)
+		INSERT INTO admin_users (email, display_name, password_hash, role, status, mfa_required)
+		VALUES ($1, 'Test Admin', '$argon2id$v=19$m=65536,t=3,p=2$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'super_admin', 'active', TRUE)
 		RETURNING id::text
 	`, email).Scan(&adminID); err != nil {
 		t.Fatalf("insert admin user: %v", err)

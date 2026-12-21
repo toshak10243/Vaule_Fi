@@ -50,21 +50,33 @@ type StartResult struct {
 }
 
 // VerifyResult confirms email ownership verification without issuing session tokens.
+// EnrollmentToken is populated only when WebAuthn passkey enrollment is configured.
 type VerifyResult struct {
-	UserID   string `json:"user_id"`
-	Verified bool   `json:"verified"`
-	Status   string `json:"status"`
+	UserID          string `json:"user_id"`
+	Verified        bool   `json:"verified"`
+	Status          string `json:"status"`
+	EnrollmentToken string `json:"enrollment_token,omitempty"`
 }
+
+// EnrollmentIssuer generates a short-lived, single-use passkey enrollment token
+// and persists its digest using the caller's active PostgreSQL transaction.
+type EnrollmentIssuer func(ctx context.Context, tx Tx, userID string, now time.Time) (string, error)
 
 // SignupService coordinates passwordless registration with HMAC-protected email OTP challenges.
 type SignupService struct {
-	usersSvc *users.RegistrationService
-	store    Store
-	otpGen   *otp.Generator
-	sender   email.Sender
-	policy   Policy
-	clock    func() time.Time
-	newID    func() (string, error)
+	usersSvc         *users.RegistrationService
+	store            Store
+	otpGen           *otp.Generator
+	sender           email.Sender
+	policy           Policy
+	clock            func() time.Time
+	newID            func() (string, error)
+	enrollmentIssuer EnrollmentIssuer
+}
+
+// SetEnrollmentIssuer attaches an optional passkey enrollment authorization issuer.
+func (s *SignupService) SetEnrollmentIssuer(issuer EnrollmentIssuer) {
+	s.enrollmentIssuer = issuer
 }
 
 func NewSignupService(
@@ -221,14 +233,25 @@ func (s *SignupService) VerifyEmail(ctx context.Context, challengeID, code strin
 		return VerifyResult{}, ErrChallengeInvalid
 	}
 
+	var enrollmentToken string
+	if s.enrollmentIssuer != nil {
+		tok, issueErr := s.enrollmentIssuer(ctx, tx, activated.ID, now)
+		if issueErr != nil {
+			// Deferred tx.Rollback(ctx) rolls back BOTH OTP consumption and account activation.
+			return VerifyResult{}, ErrStore
+		}
+		enrollmentToken = tok
+	}
+
 	if err := tx.Commit(ctx); err != nil {
 		return VerifyResult{}, ErrStore
 	}
 
 	return VerifyResult{
-		UserID:   activated.ID,
-		Verified: true,
-		Status:   string(activated.Status),
+		UserID:          activated.ID,
+		Verified:        true,
+		Status:          string(activated.Status),
+		EnrollmentToken: enrollmentToken,
 	}, nil
 }
 

@@ -14,6 +14,7 @@ import (
 	"valufi/server/internal/middleware"
 	"valufi/server/internal/profiles"
 	"valufi/server/internal/sessions"
+	"valufi/server/internal/webauthn"
 )
 
 // NewRouter builds the configured Gin engine with centralized error handling and health routes.
@@ -38,6 +39,19 @@ func NewRouterWithModules(
 	return NewRouterWithAllModules(cfg, logger, pinger, authHandler, sessionHandler, nil, authMW)
 }
 
+// NewRouterWithWebAuthn builds the configured Gin engine with auth, session, and WebAuthn passkey modules.
+func NewRouterWithWebAuthn(
+	cfg config.Config,
+	logger *slog.Logger,
+	pinger health.Pinger,
+	authHandler *auth.Handler,
+	sessionHandler *sessions.Handler,
+	webauthnHandler *webauthn.Handler,
+	authMW gin.HandlerFunc,
+) *gin.Engine {
+	return NewRouterWithAllModulesAndWebAuthn(cfg, logger, pinger, authHandler, sessionHandler, nil, webauthnHandler, authMW)
+}
+
 // NewRouterWithAllModules builds the configured Gin engine with auth, session, and profile modules.
 func NewRouterWithAllModules(
 	cfg config.Config,
@@ -48,7 +62,7 @@ func NewRouterWithAllModules(
 	profileHandler *profiles.Handler,
 	authMW gin.HandlerFunc,
 ) *gin.Engine {
-	return NewRouterWithAdmin(cfg, logger, pinger, authHandler, sessionHandler, profileHandler, nil, authMW)
+	return NewRouterWithAllModulesAndWebAuthn(cfg, logger, pinger, authHandler, sessionHandler, profileHandler, nil, authMW)
 }
 
 // NewRouterWithAdmin builds the configured Gin engine with optional isolated admin auth routes.
@@ -59,6 +73,35 @@ func NewRouterWithAdmin(
 	authHandler *auth.Handler,
 	sessionHandler *sessions.Handler,
 	profileHandler *profiles.Handler,
+	adminHandler *adminauth.Handler,
+	authMW gin.HandlerFunc,
+) *gin.Engine {
+	return NewRouterWithAll(cfg, logger, pinger, authHandler, sessionHandler, profileHandler, nil, adminHandler, authMW)
+}
+
+// NewRouterWithAllModulesAndWebAuthn builds the configured Gin engine with all consumer API v1 modules.
+func NewRouterWithAllModulesAndWebAuthn(
+	cfg config.Config,
+	logger *slog.Logger,
+	pinger health.Pinger,
+	authHandler *auth.Handler,
+	sessionHandler *sessions.Handler,
+	profileHandler *profiles.Handler,
+	webauthnHandler *webauthn.Handler,
+	authMW gin.HandlerFunc,
+) *gin.Engine {
+	return NewRouterWithAll(cfg, logger, pinger, authHandler, sessionHandler, profileHandler, webauthnHandler, nil, authMW)
+}
+
+// NewRouterWithAll builds the configured Gin engine with all consumer and isolated admin API v1 modules.
+func NewRouterWithAll(
+	cfg config.Config,
+	logger *slog.Logger,
+	pinger health.Pinger,
+	authHandler *auth.Handler,
+	sessionHandler *sessions.Handler,
+	profileHandler *profiles.Handler,
+	webauthnHandler *webauthn.Handler,
 	adminHandler *adminauth.Handler,
 	authMW gin.HandlerFunc,
 ) *gin.Engine {
@@ -94,6 +137,9 @@ func NewRouterWithAdmin(
 	}
 	if sessionHandler != nil && authMW != nil {
 		sessionHandler.RegisterRoutes(apiV1, authMW)
+	}
+	if webauthnHandler != nil && authMW != nil {
+		webauthnHandler.RegisterRoutes(apiV1, authMW)
 	}
 	if profileHandler != nil && authMW != nil {
 		profileHandler.RegisterRoutes(apiV1, authMW)

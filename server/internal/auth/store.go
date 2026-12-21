@@ -60,6 +60,7 @@ type Tx interface {
 	CountRecentByIP(ctx context.Context, ip string, sinceUTC time.Time) (int64, error)
 	GetLatestChallengeForUserPurpose(ctx context.Context, userID, purpose string) (Challenge, error)
 	GetUserByID(ctx context.Context, userID string) (users.User, error)
+	SaveEnrollmentAuthorization(ctx context.Context, userID, purpose, tokenDigest string, expiresAtUTC time.Time) error
 	Commit(ctx context.Context) error
 	Rollback(ctx context.Context) error
 }
@@ -327,6 +328,23 @@ func mapUser(u db.User) users.User {
 		CreatedAt:       u.CreatedAt.UTC(),
 		UpdatedAt:       u.UpdatedAt.UTC(),
 	}
+}
+
+func (p *postgresTx) SaveEnrollmentAuthorization(ctx context.Context, userID, purpose, tokenDigest string, expiresAtUTC time.Time) error {
+	uid, err := parseUUID(userID)
+	if err != nil {
+		return ErrStore
+	}
+	_, err = p.queries.CreateEnrollmentAuthorization(ctx, db.CreateEnrollmentAuthorizationParams{
+		UserID:      uid,
+		Purpose:     purpose,
+		TokenDigest: tokenDigest,
+		ExpiresAt:   expiresAtUTC.UTC(),
+	})
+	if err != nil {
+		return ErrStore
+	}
+	return nil
 }
 
 func tsPtr(ts pgtype.Timestamptz) *time.Time {

@@ -9,7 +9,9 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -25,6 +27,7 @@ import (
 	"valufi/server/internal/server"
 	"valufi/server/internal/sessions"
 	"valufi/server/internal/users"
+	"valufi/server/internal/webauthn"
 )
 
 func main() {
@@ -60,6 +63,7 @@ func run() error {
 	)
 
 	var authHandler *auth.Handler
+	var signupSvc *auth.SignupService
 	if cfg.OTPHMACSecret != "" {
 		otpGen, err := otp.NewGenerator([]byte(cfg.OTPHMACSecret), cfg.OTPLength)
 		if err != nil {
@@ -92,7 +96,7 @@ func run() error {
 		usersRepo := users.NewPostgresRepository(pool)
 		usersSvc := users.NewRegistrationService(usersRepo, nil, nil)
 		authStore := auth.NewPostgresStore(pool)
-		signupSvc := auth.NewSignupService(
+		signupSvc = auth.NewSignupService(
 			usersSvc,
 			authStore,
 			otpGen,
@@ -112,6 +116,7 @@ func run() error {
 	}
 
 	var sessionHandler *sessions.Handler
+	var webauthnHandler *webauthn.Handler
 	var profileHandler *profiles.Handler
 	var authMW gin.HandlerFunc
 	if cfg.JWTSigningSecret != "" {
@@ -141,6 +146,40 @@ func run() error {
 		profileSvc := profiles.NewService(profileRepo, nil, nil)
 		profileHandler = profiles.NewHandler(profileSvc)
 		authMW = middleware.RequireAuth(sessionSvc)
+
+		if rpID := strings.TrimSpace(os.Getenv("AUTH_RP_ID")); rpID != "" {
+			originsRaw := strings.TrimSpace(os.Getenv("AUTH_ALLOWED_ORIGINS"))
+			var origins []string
+			for _, o := range strings.Split(originsRaw, ",") {
+				if trimmed := strings.TrimSpace(o); trimmed != "" {
+					origins = append(origins, trimmed)
+				}
+			}
+			waCfg := webauthn.Config{
+				RPDisplayName: "ValuFi",
+				RPID:          rpID,
+				RPOrigins:     origins,
+			}
+			waEngine, err := webauthn.NewEngine(waCfg)
+			if err != nil {
+				return fmt.Errorf("webauthn configuration error: %w", err)
+			}
+			waStore := webauthn.NewPostgresStore(pool)
+			if signupSvc != nil {
+				signupSvc.SetEnrollmentIssuer(func(ctx context.Context, tx auth.Tx, userID string, now time.Time) (string, error) {
+					rawTok, digestHex, err := webauthn.GenerateEnrollmentToken()
+					if err != nil {
+						return "", err
+					}
+					if err := tx.SaveEnrollmentAuthorization(ctx, userID, "initial_passkey_enrollment", digestHex, now.Add(webauthn.DefaultEnrollmentAuthTTL)); err != nil {
+						return "", err
+					}
+					return rawTok, nil
+				})
+			}
+			waSvc := webauthn.NewService(waEngine, waStore, sessionSvc, waCfg, nil)
+			webauthnHandler = webauthn.NewHandler(waSvc)
+		}
 	}
 
 	var adminHandler *adminauth.Handler
@@ -153,7 +192,7 @@ func run() error {
 		adminHandler = adminauth.NewHandler(adminSvc, encKey)
 	}
 
-	router := server.NewRouterWithAdmin(cfg, logger, pool, authHandler, sessionHandler, profileHandler, adminHandler, authMW)
+	router := server.NewRouterWithAll(cfg, logger, pool, authHandler, sessionHandler, profileHandler, webauthnHandler, adminHandler, authMW)
 
 	httpServer := &http.Server{
 		Addr:              cfg.Address(),
