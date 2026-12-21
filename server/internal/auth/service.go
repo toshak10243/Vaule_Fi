@@ -238,9 +238,11 @@ func (s *SignupService) VerifyEmail(ctx context.Context, challengeID, code strin
 
 	var enrollmentToken string
 	if s.enrollmentIssuer != nil {
-		if tok, issueErr := s.enrollmentIssuer(ctx, activated.ID, now); issueErr == nil {
-			enrollmentToken = tok
+		tok, issueErr := s.enrollmentIssuer(ctx, activated.ID, now)
+		if issueErr != nil {
+			return VerifyResult{}, ErrStore
 		}
+		enrollmentToken = tok
 	}
 
 	return VerifyResult{
