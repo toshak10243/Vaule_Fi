@@ -6,6 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"valufi/server/internal/adminauth"
 	"valufi/server/internal/auth"
 	"valufi/server/internal/config"
 	"valufi/server/internal/health"
@@ -64,7 +65,21 @@ func NewRouterWithAllModules(
 	return NewRouterWithAllModulesAndWebAuthn(cfg, logger, pinger, authHandler, sessionHandler, profileHandler, nil, authMW)
 }
 
-// NewRouterWithAllModulesAndWebAuthn builds the configured Gin engine with all API v1 modules.
+// NewRouterWithAdmin builds the configured Gin engine with optional isolated admin auth routes.
+func NewRouterWithAdmin(
+	cfg config.Config,
+	logger *slog.Logger,
+	pinger health.Pinger,
+	authHandler *auth.Handler,
+	sessionHandler *sessions.Handler,
+	profileHandler *profiles.Handler,
+	adminHandler *adminauth.Handler,
+	authMW gin.HandlerFunc,
+) *gin.Engine {
+	return NewRouterWithAll(cfg, logger, pinger, authHandler, sessionHandler, profileHandler, nil, adminHandler, authMW)
+}
+
+// NewRouterWithAllModulesAndWebAuthn builds the configured Gin engine with all consumer API v1 modules.
 func NewRouterWithAllModulesAndWebAuthn(
 	cfg config.Config,
 	logger *slog.Logger,
@@ -73,6 +88,21 @@ func NewRouterWithAllModulesAndWebAuthn(
 	sessionHandler *sessions.Handler,
 	profileHandler *profiles.Handler,
 	webauthnHandler *webauthn.Handler,
+	authMW gin.HandlerFunc,
+) *gin.Engine {
+	return NewRouterWithAll(cfg, logger, pinger, authHandler, sessionHandler, profileHandler, webauthnHandler, nil, authMW)
+}
+
+// NewRouterWithAll builds the configured Gin engine with all consumer and isolated admin API v1 modules.
+func NewRouterWithAll(
+	cfg config.Config,
+	logger *slog.Logger,
+	pinger health.Pinger,
+	authHandler *auth.Handler,
+	sessionHandler *sessions.Handler,
+	profileHandler *profiles.Handler,
+	webauthnHandler *webauthn.Handler,
+	adminHandler *adminauth.Handler,
 	authMW gin.HandlerFunc,
 ) *gin.Engine {
 	gin.SetMode(cfg.GinMode)
@@ -113,6 +143,9 @@ func NewRouterWithAllModulesAndWebAuthn(
 	}
 	if profileHandler != nil && authMW != nil {
 		profileHandler.RegisterRoutes(apiV1, authMW)
+	}
+	if adminHandler != nil {
+		adminHandler.RegisterRoutes(apiV1)
 	}
 
 	return r

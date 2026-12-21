@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"valufi/server/internal/adminauth"
 	"valufi/server/internal/auth"
 	"valufi/server/internal/config"
 	"valufi/server/internal/email"
@@ -180,7 +182,17 @@ func run() error {
 		}
 	}
 
-	router := server.NewRouterWithAllModulesAndWebAuthn(cfg, logger, pool, authHandler, sessionHandler, profileHandler, webauthnHandler, authMW)
+	var adminHandler *adminauth.Handler
+	if rawKey := os.Getenv("ADMIN_TOTP_ENC_KEY_HEX"); rawKey != "" {
+		encKey, err := hex.DecodeString(rawKey)
+		if err != nil || len(encKey) != adminauth.TOTPKeyBytes {
+			return errors.New("ADMIN_TOTP_ENC_KEY_HEX must be 64 hex characters (32 bytes)")
+		}
+		adminSvc := adminauth.NewService(pool, adminauth.DefaultSessionTTL, nil)
+		adminHandler = adminauth.NewHandler(adminSvc, encKey)
+	}
+
+	router := server.NewRouterWithAll(cfg, logger, pool, authHandler, sessionHandler, profileHandler, webauthnHandler, adminHandler, authMW)
 
 	httpServer := &http.Server{
 		Addr:              cfg.Address(),

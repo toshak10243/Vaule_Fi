@@ -11,14 +11,20 @@ import (
 )
 
 type Querier interface {
+	AcceptTOTPStep(ctx context.Context, arg AcceptTOTPStepParams) (AdminTotpCredential, error)
 	AcquireAdvisoryXactLock(ctx context.Context, dollar_1 string) error
 	ActivatePendingUser(ctx context.Context, arg ActivatePendingUserParams) (User, error)
+	ConfirmTOTPCredential(ctx context.Context, arg ConfirmTOTPCredentialParams) (AdminTotpCredential, error)
+	ConsumeAdminAuthTransaction(ctx context.Context, arg ConsumeAdminAuthTransactionParams) (AdminAuthTransaction, error)
 	ConsumeEnrollmentAuthorization(ctx context.Context, arg ConsumeEnrollmentAuthorizationParams) (PasskeyEnrollmentAuthorization, error)
 	ConsumeVerificationChallenge(ctx context.Context, arg ConsumeVerificationChallengeParams) (VerificationChallenge, error)
 	ConsumeWebAuthnChallenge(ctx context.Context, arg ConsumeWebAuthnChallengeParams) (WebauthnChallenge, error)
 	CountRecentChallengesByIP(ctx context.Context, arg CountRecentChallengesByIPParams) (int64, error)
 	CountRecentChallengesByRecipient(ctx context.Context, arg CountRecentChallengesByRecipientParams) (int64, error)
 	CountReferralsByReferrer(ctx context.Context, referrerUserID pgtype.UUID) (int64, error)
+	CreateAdminAuthTransaction(ctx context.Context, arg CreateAdminAuthTransactionParams) (AdminAuthTransaction, error)
+	CreateAdminSession(ctx context.Context, arg CreateAdminSessionParams) (AdminSession, error)
+	CreateAdminUser(ctx context.Context, arg CreateAdminUserParams) (AdminUser, error)
 	CreateEnrollmentAuthorization(ctx context.Context, arg CreateEnrollmentAuthorizationParams) (PasskeyEnrollmentAuthorization, error)
 	CreatePasskeyCredential(ctx context.Context, arg CreatePasskeyCredentialParams) (PasskeyCredential, error)
 	CreatePendingUser(ctx context.Context, arg CreatePendingUserParams) (User, error)
@@ -28,7 +34,11 @@ type Querier interface {
 	CreateVerificationChallenge(ctx context.Context, arg CreateVerificationChallengeParams) (VerificationChallenge, error)
 	CreateWebAuthnChallenge(ctx context.Context, arg CreateWebAuthnChallengeParams) (WebauthnChallenge, error)
 	DeleteServiceMetadata(ctx context.Context, key string) error
+	GetActiveAdminSessionByDigest(ctx context.Context, arg GetActiveAdminSessionByDigestParams) (GetActiveAdminSessionByDigestRow, error)
 	GetActiveReferralCode(ctx context.Context, code string) (ReferralCode, error)
+	GetAdminAuthTransactionForUpdate(ctx context.Context, id pgtype.UUID) (AdminAuthTransaction, error)
+	GetAdminUserByEmail(ctx context.Context, email string) (AdminUser, error)
+	GetAdminUserByID(ctx context.Context, id pgtype.UUID) (AdminUser, error)
 	GetEnrollmentAuthorizationForUpdate(ctx context.Context, arg GetEnrollmentAuthorizationForUpdateParams) (PasskeyEnrollmentAuthorization, error)
 	GetLatestChallengeForUserPurpose(ctx context.Context, arg GetLatestChallengeForUserPurposeParams) (VerificationChallenge, error)
 	GetPasskeyCredentialByID(ctx context.Context, credentialID string) (PasskeyCredential, error)
@@ -36,18 +46,22 @@ type Querier interface {
 	GetReferralCodeByUser(ctx context.Context, userID pgtype.UUID) (ReferralCode, error)
 	GetRefreshSessionByDigestForUpdate(ctx context.Context, tokenDigest string) (RefreshSession, error)
 	GetServiceMetadata(ctx context.Context, key string) (ServiceMetadatum, error)
+	GetTOTPCredentialForUpdate(ctx context.Context, adminUserID pgtype.UUID) (AdminTotpCredential, error)
 	GetUserByEmailNormalized(ctx context.Context, emailNormalized string) (User, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 	GetUserPreferences(ctx context.Context, userID pgtype.UUID) (UserPreference, error)
 	GetUserProfile(ctx context.Context, userID pgtype.UUID) (UserProfile, error)
 	GetVerificationChallengeForUpdate(ctx context.Context, id pgtype.UUID) (VerificationChallenge, error)
 	GetWebAuthnChallengeForUpdate(ctx context.Context, arg GetWebAuthnChallengeForUpdateParams) (WebauthnChallenge, error)
+	IncrementAdminAuthTxAttempts(ctx context.Context, id pgtype.UUID) (AdminAuthTransaction, error)
 	IncrementChallengeAttempts(ctx context.Context, id pgtype.UUID) (int32, error)
+	InsertAdminAuditEvent(ctx context.Context, arg InsertAdminAuditEventParams) error
 	ListActivePasskeyCredentialsByUser(ctx context.Context, userID pgtype.UUID) ([]PasskeyCredential, error)
 	ListActiveUserSessions(ctx context.Context, arg ListActiveUserSessionsParams) ([]RefreshSession, error)
 	ListUserDevices(ctx context.Context, userID pgtype.UUID) ([]UserDevice, error)
 	MarkRefreshSessionRotated(ctx context.Context, arg MarkRefreshSessionRotatedParams) error
 	RevokeActiveChallengesForUserPurpose(ctx context.Context, arg RevokeActiveChallengesForUserPurposeParams) error
+	RevokeAdminSession(ctx context.Context, arg RevokeAdminSessionParams) error
 	RevokeAllUserSessions(ctx context.Context, arg RevokeAllUserSessionsParams) error
 	RevokeChallengeByID(ctx context.Context, arg RevokeChallengeByIDParams) error
 	RevokePasskeyCredential(ctx context.Context, arg RevokePasskeyCredentialParams) (PasskeyCredential, error)
@@ -57,6 +71,7 @@ type Querier interface {
 	RevokeUserEnrollmentAuthorizations(ctx context.Context, arg RevokeUserEnrollmentAuthorizationsParams) error
 	RevokeUserSession(ctx context.Context, arg RevokeUserSessionParams) (RefreshSession, error)
 	UpdatePasskeySignCount(ctx context.Context, arg UpdatePasskeySignCountParams) (PasskeyCredential, error)
+	UpsertPendingTOTPCredential(ctx context.Context, arg UpsertPendingTOTPCredentialParams) (AdminTotpCredential, error)
 	UpsertServiceMetadata(ctx context.Context, arg UpsertServiceMetadataParams) (ServiceMetadatum, error)
 	UpsertUserDevice(ctx context.Context, arg UpsertUserDeviceParams) (UserDevice, error)
 	UpsertUserPreferences(ctx context.Context, arg UpsertUserPreferencesParams) (UserPreference, error)

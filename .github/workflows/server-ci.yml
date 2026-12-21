@@ -112,7 +112,9 @@ jobs:
         run: go test -race -tags=integration -v ./...
 
       - name: Verify build
-        run: go build -o /tmp/valufi-api ./cmd/...
+        run: |
+          go build -o /tmp/valufi-api ./cmd/api
+          go build -o /tmp/valufi-seed-admin ./cmd/seed-admin
 
       - name: Run dependency vulnerability scan (govulncheck)
         run: govulncheck ./...
