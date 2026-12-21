@@ -48,6 +48,19 @@ func (s *Service) BeginTOTPEnrollment(ctx context.Context, encKey []byte, adminU
 	if err := uid.Scan(adminUserID); err != nil {
 		return "", ErrUnauthorized
 	}
+	// Reject replacing an already confirmed TOTP credential.
+	var alreadyConfirmed bool
+	if err := s.pool.QueryRow(ctx, `
+		SELECT EXISTS (
+			SELECT 1 FROM admin_totp_credentials
+			WHERE admin_user_id = $1 AND confirmed_at IS NOT NULL
+		)
+	`, uid).Scan(&alreadyConfirmed); err != nil {
+		return "", err
+	}
+	if alreadyConfirmed {
+		return "", ErrForbidden
+	}
 	if _, err := s.q.UpsertPendingTOTPCredential(ctx, db.UpsertPendingTOTPCredentialParams{
 		AdminUserID:     uid,
 		EncryptedSecret: encrypted,
@@ -149,9 +162,22 @@ func (s *Service) CompleteMFAAndIssueSession(ctx context.Context, encKey []byte,
 	}); err != nil {
 		return "", ErrAuthTxExpired
 	}
+	// Create the admin session inside the SAME transaction so any DB failure
+	// atomically rolls back both TOTP replay state and auth transaction consumption.
+	raw, digest, err := GenerateAdminToken()
+	if err != nil {
+		return "", err
+	}
+	if _, err := qtx.CreateAdminSession(ctx, db.CreateAdminSessionParams{
+		AdminUserID:   authTx.AdminUserID,
+		TokenDigest:   digest,
+		MfaVerifiedAt: now,
+		ExpiresAt:     now.Add(s.sessionTTL),
+	}); err != nil {
+		return "", err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return "", err
 	}
-
-	return s.createVerifiedSession(ctx, authTx.AdminUserID.String(), now)
+	return raw, nil
 }
