@@ -6,6 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"valufi/server/internal/adminauth"
 	"valufi/server/internal/auth"
 	"valufi/server/internal/config"
 	"valufi/server/internal/health"
@@ -47,6 +48,20 @@ func NewRouterWithAllModules(
 	profileHandler *profiles.Handler,
 	authMW gin.HandlerFunc,
 ) *gin.Engine {
+	return NewRouterWithAdmin(cfg, logger, pinger, authHandler, sessionHandler, profileHandler, nil, authMW)
+}
+
+// NewRouterWithAdmin builds the configured Gin engine with optional isolated admin auth routes.
+func NewRouterWithAdmin(
+	cfg config.Config,
+	logger *slog.Logger,
+	pinger health.Pinger,
+	authHandler *auth.Handler,
+	sessionHandler *sessions.Handler,
+	profileHandler *profiles.Handler,
+	adminHandler *adminauth.Handler,
+	authMW gin.HandlerFunc,
+) *gin.Engine {
 	gin.SetMode(cfg.GinMode)
 
 	r := gin.New()
@@ -82,6 +97,9 @@ func NewRouterWithAllModules(
 	}
 	if profileHandler != nil && authMW != nil {
 		profileHandler.RegisterRoutes(apiV1, authMW)
+	}
+	if adminHandler != nil {
+		adminHandler.RegisterRoutes(apiV1)
 	}
 
 	return r

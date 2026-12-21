@@ -11,40 +11,55 @@ import (
 )
 
 type Querier interface {
+	AcceptTOTPStep(ctx context.Context, arg AcceptTOTPStepParams) (AdminTotpCredential, error)
 	AcquireAdvisoryXactLock(ctx context.Context, dollar_1 string) error
 	ActivatePendingUser(ctx context.Context, arg ActivatePendingUserParams) (User, error)
+	ConfirmTOTPCredential(ctx context.Context, arg ConfirmTOTPCredentialParams) (AdminTotpCredential, error)
+	ConsumeAdminAuthTransaction(ctx context.Context, arg ConsumeAdminAuthTransactionParams) (AdminAuthTransaction, error)
 	ConsumeVerificationChallenge(ctx context.Context, arg ConsumeVerificationChallengeParams) (VerificationChallenge, error)
 	CountRecentChallengesByIP(ctx context.Context, arg CountRecentChallengesByIPParams) (int64, error)
 	CountRecentChallengesByRecipient(ctx context.Context, arg CountRecentChallengesByRecipientParams) (int64, error)
 	CountReferralsByReferrer(ctx context.Context, referrerUserID pgtype.UUID) (int64, error)
+	CreateAdminAuthTransaction(ctx context.Context, arg CreateAdminAuthTransactionParams) (AdminAuthTransaction, error)
+	CreateAdminSession(ctx context.Context, arg CreateAdminSessionParams) (AdminSession, error)
+	CreateAdminUser(ctx context.Context, arg CreateAdminUserParams) (AdminUser, error)
 	CreatePendingUser(ctx context.Context, arg CreatePendingUserParams) (User, error)
 	CreateReferralAttribution(ctx context.Context, arg CreateReferralAttributionParams) (ReferralAttribution, error)
 	CreateReferralCode(ctx context.Context, arg CreateReferralCodeParams) (ReferralCode, error)
 	CreateRefreshSession(ctx context.Context, arg CreateRefreshSessionParams) (RefreshSession, error)
 	CreateVerificationChallenge(ctx context.Context, arg CreateVerificationChallengeParams) (VerificationChallenge, error)
 	DeleteServiceMetadata(ctx context.Context, key string) error
+	GetActiveAdminSessionByDigest(ctx context.Context, arg GetActiveAdminSessionByDigestParams) (GetActiveAdminSessionByDigestRow, error)
 	GetActiveReferralCode(ctx context.Context, code string) (ReferralCode, error)
+	GetAdminAuthTransactionForUpdate(ctx context.Context, id pgtype.UUID) (AdminAuthTransaction, error)
+	GetAdminUserByEmail(ctx context.Context, email string) (AdminUser, error)
+	GetAdminUserByID(ctx context.Context, id pgtype.UUID) (AdminUser, error)
 	GetLatestChallengeForUserPurpose(ctx context.Context, arg GetLatestChallengeForUserPurposeParams) (VerificationChallenge, error)
 	GetReferralAttributionByReferredUser(ctx context.Context, referredUserID pgtype.UUID) (ReferralAttribution, error)
 	GetReferralCodeByUser(ctx context.Context, userID pgtype.UUID) (ReferralCode, error)
 	GetRefreshSessionByDigestForUpdate(ctx context.Context, tokenDigest string) (RefreshSession, error)
 	GetServiceMetadata(ctx context.Context, key string) (ServiceMetadatum, error)
+	GetTOTPCredentialForUpdate(ctx context.Context, adminUserID pgtype.UUID) (AdminTotpCredential, error)
 	GetUserByEmailNormalized(ctx context.Context, emailNormalized string) (User, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 	GetUserPreferences(ctx context.Context, userID pgtype.UUID) (UserPreference, error)
 	GetUserProfile(ctx context.Context, userID pgtype.UUID) (UserProfile, error)
 	GetVerificationChallengeForUpdate(ctx context.Context, id pgtype.UUID) (VerificationChallenge, error)
+	IncrementAdminAuthTxAttempts(ctx context.Context, id pgtype.UUID) (AdminAuthTransaction, error)
 	IncrementChallengeAttempts(ctx context.Context, id pgtype.UUID) (int32, error)
+	InsertAdminAuditEvent(ctx context.Context, arg InsertAdminAuditEventParams) error
 	ListActiveUserSessions(ctx context.Context, arg ListActiveUserSessionsParams) ([]RefreshSession, error)
 	ListUserDevices(ctx context.Context, userID pgtype.UUID) ([]UserDevice, error)
 	MarkRefreshSessionRotated(ctx context.Context, arg MarkRefreshSessionRotatedParams) error
 	RevokeActiveChallengesForUserPurpose(ctx context.Context, arg RevokeActiveChallengesForUserPurposeParams) error
+	RevokeAdminSession(ctx context.Context, arg RevokeAdminSessionParams) error
 	RevokeAllUserSessions(ctx context.Context, arg RevokeAllUserSessionsParams) error
 	RevokeChallengeByID(ctx context.Context, arg RevokeChallengeByIDParams) error
 	RevokeRefreshSessionFamily(ctx context.Context, arg RevokeRefreshSessionFamilyParams) error
 	RevokeSessionsByDevice(ctx context.Context, arg RevokeSessionsByDeviceParams) error
 	RevokeUserDevice(ctx context.Context, arg RevokeUserDeviceParams) (UserDevice, error)
 	RevokeUserSession(ctx context.Context, arg RevokeUserSessionParams) (RefreshSession, error)
+	UpsertPendingTOTPCredential(ctx context.Context, arg UpsertPendingTOTPCredentialParams) (AdminTotpCredential, error)
 	UpsertServiceMetadata(ctx context.Context, arg UpsertServiceMetadataParams) (ServiceMetadatum, error)
 	UpsertUserDevice(ctx context.Context, arg UpsertUserDeviceParams) (UserDevice, error)
 	UpsertUserPreferences(ctx context.Context, arg UpsertUserPreferencesParams) (UserPreference, error)

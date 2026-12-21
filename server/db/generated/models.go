@@ -10,6 +10,58 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AdminAuditEvent struct {
+	ID          pgtype.UUID `json:"id"`
+	AdminUserID pgtype.UUID `json:"admin_user_id"`
+	Action      string      `json:"action"`
+	Outcome     string      `json:"outcome"`
+	RequestID   string      `json:"request_id"`
+	CreatedAt   time.Time   `json:"created_at"`
+}
+
+type AdminAuthTransaction struct {
+	ID                pgtype.UUID        `json:"id"`
+	AdminUserID       pgtype.UUID        `json:"admin_user_id"`
+	PrimaryVerifiedAt time.Time          `json:"primary_verified_at"`
+	Attempts          int32              `json:"attempts"`
+	MaxAttempts       int32              `json:"max_attempts"`
+	ExpiresAt         time.Time          `json:"expires_at"`
+	ConsumedAt        pgtype.Timestamptz `json:"consumed_at"`
+	CreatedAt         time.Time          `json:"created_at"`
+}
+
+type AdminSession struct {
+	ID            pgtype.UUID        `json:"id"`
+	AdminUserID   pgtype.UUID        `json:"admin_user_id"`
+	TokenDigest   string             `json:"token_digest"`
+	MfaVerifiedAt time.Time          `json:"mfa_verified_at"`
+	ExpiresAt     time.Time          `json:"expires_at"`
+	RevokedAt     pgtype.Timestamptz `json:"revoked_at"`
+	CreatedAt     time.Time          `json:"created_at"`
+}
+
+type AdminTotpCredential struct {
+	AdminUserID      pgtype.UUID        `json:"admin_user_id"`
+	EncryptedSecret  string             `json:"encrypted_secret"`
+	ConfirmedAt      pgtype.Timestamptz `json:"confirmed_at"`
+	LastAcceptedStep int64              `json:"last_accepted_step"`
+	CreatedAt        time.Time          `json:"created_at"`
+	UpdatedAt        time.Time          `json:"updated_at"`
+}
+
+type AdminUser struct {
+	ID            pgtype.UUID        `json:"id"`
+	Email         string             `json:"email"`
+	DisplayName   string             `json:"display_name"`
+	PasswordHash  string             `json:"password_hash"`
+	Role          string             `json:"role"`
+	Status        string             `json:"status"`
+	MfaRequired   bool               `json:"mfa_required"`
+	MfaEnrolledAt pgtype.Timestamptz `json:"mfa_enrolled_at"`
+	CreatedAt     time.Time          `json:"created_at"`
+	UpdatedAt     time.Time          `json:"updated_at"`
+}
+
 type PasskeyCredential struct {
 	ID           pgtype.UUID        `json:"id"`
 	UserID       pgtype.UUID        `json:"user_id"`
