@@ -44,6 +44,25 @@ type Config struct {
 	HTTPShutdownTimeout   time.Duration
 
 	AllowedOrigins []string
+
+	// P1 Module B: Email OTP & verification policy (never log OTPHMACSecret).
+	OTPHMACSecret         string
+	OTPLength             int
+	OTPExpiry             time.Duration
+	OTPResendCooldown     time.Duration
+	OTPMaxAttempts        int
+	OTPRateLimitEmailHour int
+	OTPRateLimitIPHour    int
+	EmailProvider         string
+	EmailSendTimeout      time.Duration
+
+	// SMTP provider configuration (SMTPPass must never be logged or serialized).
+	SMTPHost    string
+	SMTPPort    int
+	SMTPTLSMode string
+	SMTPUser    string
+	SMTPPass    string
+	SMTPFrom    string
 }
 
 // Load loads optional .env variables (without overriding already-set process env vars),
@@ -155,6 +174,47 @@ func LoadFromLookup(lookup func(string) (string, bool)) (Config, error) {
 		errs = append(errs, err)
 	}
 
+	otpLength, err := parseIntDefault(get("OTP_LENGTH"), 6, "OTP_LENGTH")
+	if err != nil {
+		errs = append(errs, err)
+	}
+	otpExpiry, err := parseDurationDefault(get("OTP_EXPIRY"), 5*time.Minute, "OTP_EXPIRY")
+	if err != nil {
+		errs = append(errs, err)
+	}
+	otpCooldown, err := parseDurationDefault(get("OTP_RESEND_COOLDOWN"), 60*time.Second, "OTP_RESEND_COOLDOWN")
+	if err != nil {
+		errs = append(errs, err)
+	}
+	otpMaxAttempts, err := parseIntDefault(get("OTP_MAX_ATTEMPTS"), 5, "OTP_MAX_ATTEMPTS")
+	if err != nil {
+		errs = append(errs, err)
+	}
+	otpRateEmail, err := parseIntDefault(get("OTP_RATE_LIMIT_PER_EMAIL_HOUR"), 5, "OTP_RATE_LIMIT_PER_EMAIL_HOUR")
+	if err != nil {
+		errs = append(errs, err)
+	}
+	otpRateIP, err := parseIntDefault(get("OTP_RATE_LIMIT_PER_IP_HOUR"), 20, "OTP_RATE_LIMIT_PER_IP_HOUR")
+	if err != nil {
+		errs = append(errs, err)
+	}
+	emailSendTimeout, err := parseDurationDefault(get("EMAIL_SEND_TIMEOUT"), 5*time.Second, "EMAIL_SEND_TIMEOUT")
+	if err != nil {
+		errs = append(errs, err)
+	}
+	emailProvider := strings.ToLower(get("EMAIL_PROVIDER"))
+	if emailProvider == "" && (appEnv == EnvDevelopment || appEnv == EnvTest) {
+		emailProvider = "fake"
+	}
+	smtpPort, err := parseIntDefault(get("SMTP_PORT"), 587, "SMTP_PORT")
+	if err != nil {
+		errs = append(errs, err)
+	}
+	smtpTLSMode := strings.ToLower(get("SMTP_TLS_MODE"))
+	if smtpTLSMode == "" {
+		smtpTLSMode = "starttls"
+	}
+
 	cfg := Config{
 		AppName:               appName,
 		AppEnv:                appEnv,
@@ -174,6 +234,21 @@ func LoadFromLookup(lookup func(string) (string, bool)) (Config, error) {
 		HTTPIdleTimeout:       idleTimeout,
 		HTTPShutdownTimeout:   shutdownTimeout,
 		AllowedOrigins:        parseCSV(get("ALLOWED_ORIGINS")),
+		OTPHMACSecret:         get("OTP_HMAC_SECRET"),
+		OTPLength:             otpLength,
+		OTPExpiry:             otpExpiry,
+		OTPResendCooldown:     otpCooldown,
+		OTPMaxAttempts:        otpMaxAttempts,
+		OTPRateLimitEmailHour: otpRateEmail,
+		OTPRateLimitIPHour:    otpRateIP,
+		EmailProvider:         emailProvider,
+		EmailSendTimeout:      emailSendTimeout,
+		SMTPHost:              get("SMTP_HOST"),
+		SMTPPort:              smtpPort,
+		SMTPTLSMode:           smtpTLSMode,
+		SMTPUser:              get("SMTP_USER"),
+		SMTPPass:              get("SMTP_PASS"),
+		SMTPFrom:              get("SMTP_FROM"),
 	}
 
 	if err := cfg.Validate(); err != nil {
@@ -265,6 +340,58 @@ func (c Config) Validate() error {
 		}
 		if c.AppEnv == EnvProduction && origin == "*" {
 			errs = append(errs, errors.New("wildcard ALLOWED_ORIGINS is not allowed in production"))
+		}
+	}
+
+	if c.AppEnv == EnvProduction || c.AppEnv == EnvStaging {
+		if len(c.OTPHMACSecret) < 32 {
+			errs = append(errs, errors.New("OTP_HMAC_SECRET must be at least 32 bytes in staging/production"))
+		}
+		if c.EmailProvider == "" || c.EmailProvider == "fake" {
+			errs = append(errs, errors.New("EMAIL_PROVIDER cannot be empty or fake in staging/production"))
+		}
+	} else if c.OTPHMACSecret != "" && len(c.OTPHMACSecret) < 32 {
+		errs = append(errs, errors.New("OTP_HMAC_SECRET must be at least 32 bytes when configured"))
+	}
+	if c.OTPLength < 6 || c.OTPLength > 10 {
+		errs = append(errs, errors.New("OTP_LENGTH must be between 6 and 10"))
+	}
+	if c.OTPExpiry <= 0 {
+		errs = append(errs, errors.New("OTP_EXPIRY must be positive"))
+	}
+	if c.OTPResendCooldown <= 0 {
+		errs = append(errs, errors.New("OTP_RESEND_COOLDOWN must be positive"))
+	}
+	if c.OTPMaxAttempts < 1 || c.OTPMaxAttempts > 20 {
+		errs = append(errs, errors.New("OTP_MAX_ATTEMPTS must be between 1 and 20"))
+	}
+	if c.OTPRateLimitEmailHour < 1 {
+		errs = append(errs, errors.New("OTP_RATE_LIMIT_PER_EMAIL_HOUR must be at least 1"))
+	}
+	if c.OTPRateLimitIPHour < 1 {
+		errs = append(errs, errors.New("OTP_RATE_LIMIT_PER_IP_HOUR must be at least 1"))
+	}
+	if c.EmailSendTimeout <= 0 {
+		errs = append(errs, errors.New("EMAIL_SEND_TIMEOUT must be positive"))
+	}
+	if c.EmailProvider == "smtp" {
+		if strings.TrimSpace(c.SMTPHost) == "" {
+			errs = append(errs, errors.New("SMTP_HOST is required when EMAIL_PROVIDER=smtp"))
+		}
+		if c.SMTPPort < 1 || c.SMTPPort > 65535 {
+			errs = append(errs, errors.New("SMTP_PORT must be between 1 and 65535"))
+		}
+		if c.SMTPTLSMode != "starttls" && c.SMTPTLSMode != "tls" {
+			errs = append(errs, errors.New("SMTP_TLS_MODE must be starttls or tls (plaintext is not allowed)"))
+		}
+		if strings.TrimSpace(c.SMTPUser) == "" {
+			errs = append(errs, errors.New("SMTP_USER is required when EMAIL_PROVIDER=smtp"))
+		}
+		if c.SMTPPass == "" {
+			errs = append(errs, errors.New("SMTP_PASS is required when EMAIL_PROVIDER=smtp"))
+		}
+		if strings.TrimSpace(c.SMTPFrom) == "" {
+			errs = append(errs, errors.New("SMTP_FROM is required when EMAIL_PROVIDER=smtp"))
 		}
 	}
 

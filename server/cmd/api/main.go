@@ -10,10 +10,14 @@ import (
 	"os/signal"
 	"syscall"
 
+	"valufi/server/internal/auth"
 	"valufi/server/internal/config"
+	"valufi/server/internal/email"
+	"valufi/server/internal/otp"
 	"valufi/server/internal/platform/database"
 	"valufi/server/internal/platform/logging"
 	"valufi/server/internal/server"
+	"valufi/server/internal/users"
 )
 
 func main() {
@@ -48,7 +52,59 @@ func run() error {
 		slog.Int("min_conns", int(cfg.DBMinConns)),
 	)
 
-	router := server.NewRouter(cfg, logger, pool)
+	var authHandler *auth.Handler
+	if cfg.OTPHMACSecret != "" {
+		otpGen, err := otp.NewGenerator([]byte(cfg.OTPHMACSecret), cfg.OTPLength)
+		if err != nil {
+			return fmt.Errorf("otp configuration error: %w", err)
+		}
+
+		var sender email.Sender
+		switch cfg.EmailProvider {
+		case "fake":
+			// Strictly rejected in staging/production by config.Validate().
+			sender = email.NewFakeSender()
+		case "smtp":
+			smtpSender, err := email.NewSMTPSender(email.SMTPConfig{
+				Host:    cfg.SMTPHost,
+				Port:    cfg.SMTPPort,
+				TLSMode: cfg.SMTPTLSMode,
+				User:    cfg.SMTPUser,
+				Pass:    cfg.SMTPPass,
+				From:    cfg.SMTPFrom,
+				Timeout: cfg.EmailSendTimeout,
+			})
+			if err != nil {
+				return fmt.Errorf("smtp configuration error: %w", err)
+			}
+			sender = smtpSender
+		default:
+			return fmt.Errorf("unsupported EMAIL_PROVIDER %q", cfg.EmailProvider)
+		}
+
+		usersRepo := users.NewPostgresRepository(pool)
+		usersSvc := users.NewRegistrationService(usersRepo, nil, nil)
+		authStore := auth.NewPostgresStore(pool)
+		signupSvc := auth.NewSignupService(
+			usersSvc,
+			authStore,
+			otpGen,
+			sender,
+			auth.Policy{
+				Expiry:                  cfg.OTPExpiry,
+				ResendCooldown:          cfg.OTPResendCooldown,
+				MaxAttempts:             cfg.OTPMaxAttempts,
+				MaxChallengesPerEmailHr: cfg.OTPRateLimitEmailHour,
+				MaxChallengesPerIPHr:    cfg.OTPRateLimitIPHour,
+				EmailSendTimeout:        cfg.EmailSendTimeout,
+			},
+			nil,
+			nil,
+		)
+		authHandler = auth.NewHandler(signupSvc)
+	}
+
+	router := server.NewRouterWithAuth(cfg, logger, pool, authHandler)
 
 	httpServer := &http.Server{
 		Addr:              cfg.Address(),
