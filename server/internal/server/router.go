@@ -11,6 +11,7 @@ import (
 	"valufi/server/internal/health"
 	"valufi/server/internal/httpx"
 	"valufi/server/internal/middleware"
+	"valufi/server/internal/profiles"
 	"valufi/server/internal/sessions"
 	"valufi/server/internal/webauthn"
 )
@@ -34,7 +35,7 @@ func NewRouterWithModules(
 	sessionHandler *sessions.Handler,
 	authMW gin.HandlerFunc,
 ) *gin.Engine {
-	return NewRouterWithWebAuthn(cfg, logger, pinger, authHandler, sessionHandler, nil, authMW)
+	return NewRouterWithAllModules(cfg, logger, pinger, authHandler, sessionHandler, nil, authMW)
 }
 
 // NewRouterWithWebAuthn builds the configured Gin engine with auth, session, and WebAuthn passkey modules.
@@ -44,6 +45,33 @@ func NewRouterWithWebAuthn(
 	pinger health.Pinger,
 	authHandler *auth.Handler,
 	sessionHandler *sessions.Handler,
+	webauthnHandler *webauthn.Handler,
+	authMW gin.HandlerFunc,
+) *gin.Engine {
+	return NewRouterWithAllModulesAndWebAuthn(cfg, logger, pinger, authHandler, sessionHandler, nil, webauthnHandler, authMW)
+}
+
+// NewRouterWithAllModules builds the configured Gin engine with auth, session, and profile modules.
+func NewRouterWithAllModules(
+	cfg config.Config,
+	logger *slog.Logger,
+	pinger health.Pinger,
+	authHandler *auth.Handler,
+	sessionHandler *sessions.Handler,
+	profileHandler *profiles.Handler,
+	authMW gin.HandlerFunc,
+) *gin.Engine {
+	return NewRouterWithAllModulesAndWebAuthn(cfg, logger, pinger, authHandler, sessionHandler, profileHandler, nil, authMW)
+}
+
+// NewRouterWithAllModulesAndWebAuthn builds the configured Gin engine with all API v1 modules.
+func NewRouterWithAllModulesAndWebAuthn(
+	cfg config.Config,
+	logger *slog.Logger,
+	pinger health.Pinger,
+	authHandler *auth.Handler,
+	sessionHandler *sessions.Handler,
+	profileHandler *profiles.Handler,
 	webauthnHandler *webauthn.Handler,
 	authMW gin.HandlerFunc,
 ) *gin.Engine {
@@ -82,6 +110,9 @@ func NewRouterWithWebAuthn(
 	}
 	if webauthnHandler != nil && authMW != nil {
 		webauthnHandler.RegisterRoutes(apiV1, authMW)
+	}
+	if profileHandler != nil && authMW != nil {
+		profileHandler.RegisterRoutes(apiV1, authMW)
 	}
 
 	return r
