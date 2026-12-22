@@ -143,6 +143,12 @@ class FoundationHomeScreen extends ConsumerWidget {
                 icon: const Icon(Icons.bar_chart_outlined),
                 label: const Text('Analytics & Statements'),
               ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => context.push(AppRoutes.vault),
+                icon: const Icon(Icons.credit_card_outlined),
+                label: const Text('Bank & Card Vault'),
+              ),
             ],
           ),
         ),
