@@ -42,6 +42,9 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   path_provider: ^2.1.5
   path: ^1.9.1
+  pdf: ^3.12.0
+  image: 4.5.4
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:
@@ -69,6 +72,7 @@ flutter:
 
   assets:
     - assets/branding/
+    - assets/fonts/
 
 # Configure native build hooks to bundle official upstream SQLCipher
 # (BSD-style license, AES-256-CBC + HMAC-SHA512 by default in SQLCipher 4)
