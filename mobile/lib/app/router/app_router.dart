@@ -1,23 +1,92 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/auth/domain/auth_state.dart';
+import '../../features/auth/presentation/auth_controller.dart';
+import '../../features/auth/presentation/login_screen.dart';
+import '../../features/auth/presentation/otp_verification_screen.dart';
+import '../../features/auth/presentation/passkey_enrollment_screen.dart';
 import '../../features/boot/presentation/boot_screen.dart';
 import '../../features/shell/presentation/foundation_home_screen.dart';
 
-/// Named route paths for the P0 foundation shell.
+/// Named route paths for ValuFi.
 abstract final class AppRoutes {
   static const String boot = '/boot';
   static const String foundation = '/foundation';
+  static const String login = '/login';
+  static const String otp = '/otp';
+  static const String passkeyEnroll = '/passkey-enroll';
+}
+
+/// Pure route-guard predicate used by GoRouter and unit tests.
+String? computeAuthRedirect({
+  required AuthStatus status,
+  required String location,
+}) {
+  if (location == AppRoutes.boot) return null;
+
+  final isAuthRoute =
+      location == AppRoutes.login ||
+      location == AppRoutes.otp ||
+      location == AppRoutes.passkeyEnroll;
+
+  if (status == AuthStatus.authenticated) {
+    return isAuthRoute ? AppRoutes.foundation : null;
+  }
+
+  if (status == AuthStatus.awaitingEmailOtp && location == AppRoutes.otp) {
+    return null;
+  }
+
+  if (status == AuthStatus.awaitingPasskeyEnrollment &&
+      location == AppRoutes.passkeyEnroll) {
+    return null;
+  }
+
+  return isAuthRoute ? null : AppRoutes.login;
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
+  final authState = ref.watch(authControllerProvider);
   return GoRouter(
     initialLocation: AppRoutes.boot,
+    redirect: (context, state) => computeAuthRedirect(
+      status: authState.status,
+      location: state.matchedLocation,
+    ),
     routes: [
       GoRoute(
         path: AppRoutes.boot,
         name: 'boot',
         builder: (context, state) => const BootScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.login,
+        name: 'login',
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.otp,
+        name: 'otp',
+        builder: (context, state) => OtpVerificationScreen(
+          email: state.uri.queryParameters['email'] ?? '',
+          onVerify: (code) async {
+            final challengeId = authState.challengeId;
+            if (challengeId == null || challengeId.isEmpty) return;
+            await ref
+                .read(authControllerProvider.notifier)
+                .submitOtpVerification(challengeId: challengeId, code: code);
+          },
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.passkeyEnroll,
+        name: 'passkeyEnroll',
+        builder: (context, state) => PasskeyEnrollmentScreen(
+          onEnrollPasskey: () async {
+            // Native passkey ceremony requires production RP ID & domain association.
+          },
+        ),
       ),
       GoRoute(
         path: AppRoutes.foundation,
