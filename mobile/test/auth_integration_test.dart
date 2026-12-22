@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:valufi_app/app/router/app_router.dart';
 import 'package:valufi_app/features/auth/data/auth_api_client.dart';
-import 'package:valufi_app/features/auth/data/auth_config.dart';
 import 'package:valufi_app/features/auth/data/auth_token_store.dart';
 import 'package:valufi_app/features/auth/data/passkey_adapter.dart';
 import 'package:valufi_app/features/auth/domain/auth_state.dart';
