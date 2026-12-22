@@ -99,10 +99,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                       style: theme.textTheme.bodyMedium,
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      widget.email,
-                      style: theme.textTheme.titleMedium,
-                    ),
+                    Text(widget.email, style: theme.textTheme.titleMedium),
                     const SizedBox(height: 20),
                     TextFormField(
                       controller: _codeCtrl,

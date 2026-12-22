@@ -58,7 +58,9 @@ class PasskeyEnrollmentScreen extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: isBusy ? null : onEnrollPasskey,
                     icon: const Icon(Icons.key_outlined),
-                    label: Text(isBusy ? 'Creating passkey...' : 'Create Passkey'),
+                    label: Text(
+                      isBusy ? 'Creating passkey...' : 'Create Passkey',
+                    ),
                   ),
                 ],
               ),

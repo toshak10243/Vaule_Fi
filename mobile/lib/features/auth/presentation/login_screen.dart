@@ -7,11 +7,7 @@ import 'auth_controller.dart';
 /// Consumer onboarding & authentication screen.
 /// Preserves local-first privacy: no financial data is transmitted during sign-in.
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({
-    super.key,
-    this.onStartSignup,
-    this.onStartPasskeyLogin,
-  });
+  const LoginScreen({super.key, this.onStartSignup, this.onStartPasskeyLogin});
 
   final Future<String?> Function(String name, String email)? onStartSignup;
   final Future<void> Function()? onStartPasskeyLogin;
@@ -41,7 +37,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       _emailCtrl.text.trim(),
     );
     if (challengeId != null && mounted) {
-      ref.read(authControllerProvider.notifier).beginEmailVerification(challengeId);
+      ref
+          .read(authControllerProvider.notifier)
+          .beginEmailVerification(challengeId);
     }
   }
 
@@ -83,7 +81,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           padding: const EdgeInsets.all(12),
                           child: Text(
                             authState.errorMessage!,
-                            style: TextStyle(color: theme.colorScheme.onErrorContainer),
+                            style: TextStyle(
+                              color: theme.colorScheme.onErrorContainer,
+                            ),
                           ),
                         ),
                       ),
@@ -96,8 +96,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         labelText: 'Full name',
                         border: OutlineInputBorder(),
                       ),
-                      validator: (v) =>
-                          (v == null || v.trim().isEmpty) ? 'Enter your name' : null,
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Enter your name'
+                          : null,
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
@@ -123,7 +124,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 12),
                     OutlinedButton.icon(
-                      onPressed: authState.isLoading ? null : widget.onStartPasskeyLogin,
+                      onPressed: authState.isLoading
+                          ? null
+                          : widget.onStartPasskeyLogin,
                       icon: const Icon(Icons.key_outlined),
                       label: const Text('Sign in with Passkey'),
                     ),

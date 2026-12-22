@@ -2,9 +2,8 @@
 /// Because ValuFi's Go backend revokes the entire refresh token family on replay,
 /// all concurrent 401 callers MUST share a single in-flight refresh Future.
 class SessionManager {
-  SessionManager({
-    required Future<String?> Function() onRefresh,
-  }) : _onRefresh = onRefresh;
+  SessionManager({required Future<String?> Function() onRefresh})
+    : _onRefresh = onRefresh;
 
   final Future<String?> Function() _onRefresh;
   String? _accessToken;
@@ -21,12 +20,14 @@ class SessionManager {
     final existing = _inFlightRefresh;
     if (existing != null) return existing;
 
-    final future = _onRefresh().then((newToken) {
-      _accessToken = newToken;
-      return newToken;
-    }).whenComplete(() {
-      _inFlightRefresh = null;
-    });
+    final future = _onRefresh()
+        .then((newToken) {
+          _accessToken = newToken;
+          return newToken;
+        })
+        .whenComplete(() {
+          _inFlightRefresh = null;
+        });
     _inFlightRefresh = future;
     return future;
   }

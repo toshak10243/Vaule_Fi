@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:valufi_app/features/auth/presentation/login_screen.dart';
 
 void main() {
-  testWidgets('LoginScreen validates inputs and triggers callbacks', (tester) async {
+  testWidgets('LoginScreen validates inputs and triggers callbacks', (
+    tester,
+  ) async {
     String? submittedName;
     String? submittedEmail;
 
@@ -31,7 +33,10 @@ void main() {
     expect(find.text('Enter a valid email address'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField).at(0), 'Toshak');
-    await tester.enterText(find.byType(TextFormField).at(1), 'toshak@example.com');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'toshak@example.com',
+    );
     await tester.tap(find.text('Continue with Email'));
     await tester.pump();
 

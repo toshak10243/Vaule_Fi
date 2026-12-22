@@ -43,10 +43,8 @@ class EmailVerifyResponse {
 /// Typed HTTP client for ValuFi API v1 consumer authentication endpoints.
 /// Uses dart:io HttpClient (zero external dependencies) and never logs secrets or tokens.
 class AuthApiClient {
-  AuthApiClient({
-    this.baseUrl = AuthConfig.apiBaseUrl,
-    HttpClient? httpClient,
-  }) : _client = httpClient ?? HttpClient();
+  AuthApiClient({this.baseUrl = AuthConfig.apiBaseUrl, HttpClient? httpClient})
+    : _client = httpClient ?? HttpClient();
 
   final String baseUrl;
   final HttpClient _client;
@@ -62,8 +60,7 @@ class AuthApiClient {
     return OtpStartResponse(
       challengeId: data['challenge_id'] as String? ?? '',
       expiresInSeconds: (data['expires_in_seconds'] as num?)?.toInt() ?? 300,
-      resendAfterSeconds:
-          (data['resend_after_seconds'] as num?)?.toInt() ?? 60,
+      resendAfterSeconds: (data['resend_after_seconds'] as num?)?.toInt() ?? 60,
     );
   }
 

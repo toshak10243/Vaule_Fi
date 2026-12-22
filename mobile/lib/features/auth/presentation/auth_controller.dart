@@ -2,8 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/auth_state.dart';
 
-final authControllerProvider =
-    NotifierProvider<AuthController, AuthState>(AuthController.new);
+final authControllerProvider = NotifierProvider<AuthController, AuthState>(
+  AuthController.new,
+);
 
 /// Manages consumer authentication lifecycle state without touching local SQLCipher records.
 class AuthController extends Notifier<AuthState> {
@@ -29,17 +30,11 @@ class AuthController extends Notifier<AuthState> {
   }
 
   void setAuthenticated(AuthSessionSummary session) {
-    state = AuthState(
-      status: AuthStatus.authenticated,
-      session: session,
-    );
+    state = AuthState(status: AuthStatus.authenticated, session: session);
   }
 
   void setError(String message) {
-    state = state.copyWith(
-      isLoading: false,
-      errorMessage: message,
-    );
+    state = state.copyWith(isLoading: false, errorMessage: message);
   }
 
   void logout() {

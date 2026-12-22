@@ -3,8 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:valufi_app/features/auth/presentation/passkey_enrollment_screen.dart';
 
 void main() {
-  testWidgets('PasskeyEnrollmentScreen triggers enrollment callback',
-      (tester) async {
+  testWidgets('PasskeyEnrollmentScreen triggers enrollment callback', (
+    tester,
+  ) async {
     var tapped = false;
     await tester.pumpWidget(
       MaterialApp(

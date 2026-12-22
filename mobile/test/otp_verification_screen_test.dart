@@ -3,8 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:valufi_app/features/auth/presentation/otp_verification_screen.dart';
 
 void main() {
-  testWidgets('OtpVerificationScreen validates 6 digits and submits code',
-      (tester) async {
+  testWidgets('OtpVerificationScreen validates 6 digits and submits code', (
+    tester,
+  ) async {
     String? verifiedCode;
 
     await tester.pumpWidget(
