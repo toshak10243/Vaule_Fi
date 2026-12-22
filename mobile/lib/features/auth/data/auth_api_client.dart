@@ -1,0 +1,116 @@
+import 'dart:convert';
+import 'dart:io';
+
+import '../domain/auth_state.dart';
+import 'auth_config.dart';
+
+class AuthApiException implements Exception {
+  const AuthApiException(this.statusCode, this.message);
+
+  final int statusCode;
+  final String message;
+
+  @override
+  String toString() => 'AuthApiException($statusCode): $message';
+}
+
+class OtpStartResponse {
+  const OtpStartResponse({
+    required this.challengeId,
+    required this.expiresInSeconds,
+    required this.resendAfterSeconds,
+  });
+
+  final String challengeId;
+  final int expiresInSeconds;
+  final int resendAfterSeconds;
+}
+
+class EmailVerifyResponse {
+  const EmailVerifyResponse({
+    required this.userId,
+    required this.verified,
+    required this.status,
+    this.enrollmentToken,
+  });
+
+  final String userId;
+  final bool verified;
+  final String status;
+  final String? enrollmentToken;
+}
+
+/// Typed HTTP client for ValuFi API v1 consumer authentication endpoints.
+/// Uses dart:io HttpClient (zero external dependencies) and never logs secrets or tokens.
+class AuthApiClient {
+  AuthApiClient({
+    this.baseUrl = AuthConfig.apiBaseUrl,
+    HttpClient? httpClient,
+  }) : _client = httpClient ?? HttpClient();
+
+  final String baseUrl;
+  final HttpClient _client;
+
+  Future<OtpStartResponse> startSignup({
+    required String name,
+    required String email,
+  }) async {
+    final data = await _post(ConsumerAuthRoutes.signupStart, {
+      'name': name.trim(),
+      'email': email.trim(),
+    });
+    return OtpStartResponse(
+      challengeId: data['challenge_id'] as String? ?? '',
+      expiresInSeconds: (data['expires_in_seconds'] as num?)?.toInt() ?? 300,
+      resendAfterSeconds:
+          (data['resend_after_seconds'] as num?)?.toInt() ?? 60,
+    );
+  }
+
+  Future<EmailVerifyResponse> verifyEmailOtp({
+    required String challengeId,
+    required String code,
+  }) async {
+    final data = await _post(ConsumerAuthRoutes.emailVerify, {
+      'challenge_id': challengeId,
+      'code': code.trim(),
+    });
+    return EmailVerifyResponse(
+      userId: data['user_id'] as String? ?? '',
+      verified: data['verified'] as bool? ?? false,
+      status: data['status'] as String? ?? '',
+      enrollmentToken: data['enrollment_token'] as String?,
+    );
+  }
+
+  Future<Map<String, dynamic>> _post(
+    String path,
+    Map<String, dynamic> body, {
+    String? bearerToken,
+  }) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final req = await _client.postUrl(uri);
+    req.headers.contentType = ContentType.json;
+    if (bearerToken != null && bearerToken.isNotEmpty) {
+      req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $bearerToken');
+    }
+    req.add(utf8.encode(jsonEncode(body)));
+    final res = await req.close();
+    final raw = await utf8.decoder.bind(res).join();
+    Map<String, dynamic> decoded = const {};
+    if (raw.isNotEmpty) {
+      decoded = jsonDecode(raw) as Map<String, dynamic>;
+    }
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      final errObj = decoded['error'];
+      final msg = errObj is Map<String, dynamic>
+          ? (errObj['message'] as String? ?? 'Request failed')
+          : 'Request failed';
+      throw AuthApiException(res.statusCode, msg);
+    }
+    final data = decoded['data'];
+    return data is Map<String, dynamic> ? data : const {};
+  }
+
+  void close() => _client.close();
+}
