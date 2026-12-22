@@ -4,7 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:valufi_app/app/theme/theme_mode_provider.dart';
 import 'package:valufi_app/app/theme/valufi_colors.dart';
 import 'package:valufi_app/app/theme/valufi_theme.dart';
+import 'package:valufi_app/features/auth/domain/auth_state.dart';
+import 'package:valufi_app/features/auth/presentation/auth_controller.dart';
 import 'package:valufi_app/main.dart';
+
+class _AuthenticatedTestAuthController extends AuthController {
+  @override
+  AuthState build() => const AuthState(status: AuthStatus.authenticated);
+}
 
 void main() {
   test('ValuFi theme tokens match Brand Kit constants', () {
@@ -28,7 +35,16 @@ void main() {
   testWidgets(
     'Boot screen transitions to foundation screen and toggles theme',
     (tester) async {
-      await tester.pumpWidget(const ProviderScope(child: ValuFiApp()));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authControllerProvider.overrideWith(
+              _AuthenticatedTestAuthController.new,
+            ),
+          ],
+          child: const ValuFiApp(),
+        ),
+      );
 
       // Initial boot/splash displays tagline.
       expect(find.text('Value Your Money'), findsOneWidget);

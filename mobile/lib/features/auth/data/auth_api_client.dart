@@ -40,6 +40,20 @@ class EmailVerifyResponse {
   final String? enrollmentToken;
 }
 
+class SessionTokenPair {
+  const SessionTokenPair({
+    required this.accessToken,
+    required this.refreshToken,
+    required this.sessionId,
+    required this.deviceId,
+  });
+
+  final String accessToken;
+  final String refreshToken;
+  final String sessionId;
+  final String deviceId;
+}
+
 /// Typed HTTP client for ValuFi API v1 consumer authentication endpoints.
 /// Uses dart:io HttpClient (zero external dependencies) and never logs secrets or tokens.
 class AuthApiClient {
@@ -64,6 +78,17 @@ class AuthApiClient {
     );
   }
 
+  Future<OtpStartResponse> resendEmailOtp({required String email}) async {
+    final data = await _post(ConsumerAuthRoutes.emailResend, {
+      'email': email.trim(),
+    });
+    return OtpStartResponse(
+      challengeId: data['challenge_id'] as String? ?? '',
+      expiresInSeconds: (data['expires_in_seconds'] as num?)?.toInt() ?? 300,
+      resendAfterSeconds: (data['resend_after_seconds'] as num?)?.toInt() ?? 60,
+    );
+  }
+
   Future<EmailVerifyResponse> verifyEmailOtp({
     required String challengeId,
     required String code,
@@ -78,6 +103,56 @@ class AuthApiClient {
       status: data['status'] as String? ?? '',
       enrollmentToken: data['enrollment_token'] as String?,
     );
+  }
+
+  Future<SessionTokenPair> refreshSession({
+    required String refreshToken,
+  }) async {
+    final data = await _post(ConsumerAuthRoutes.sessionRefresh, {
+      'refresh_token': refreshToken,
+    });
+    return SessionTokenPair(
+      accessToken: data['access_token'] as String? ?? '',
+      refreshToken: data['refresh_token'] as String? ?? '',
+      sessionId: data['session_id'] as String? ?? '',
+      deviceId: data['device_id'] as String? ?? '',
+    );
+  }
+
+  Future<void> logout({required String accessToken}) async {
+    await _post(ConsumerAuthRoutes.logout, const {}, bearerToken: accessToken);
+  }
+
+  Future<Map<String, dynamic>> getProfile({required String accessToken}) {
+    return _get(ConsumerAuthRoutes.meProfile, bearerToken: accessToken);
+  }
+
+  Future<Map<String, dynamic>> getReferral({required String accessToken}) {
+    return _get(ConsumerAuthRoutes.meReferral, bearerToken: accessToken);
+  }
+
+  Future<Map<String, dynamic>> _get(
+    String path, {
+    required String bearerToken,
+  }) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final req = await _client.getUrl(uri);
+    req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $bearerToken');
+    final res = await req.close();
+    final raw = await utf8.decoder.bind(res).join();
+    Map<String, dynamic> decoded = const {};
+    if (raw.isNotEmpty) {
+      decoded = jsonDecode(raw) as Map<String, dynamic>;
+    }
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      final errObj = decoded['error'];
+      final msg = errObj is Map<String, dynamic>
+          ? (errObj['message'] as String? ?? 'Request failed')
+          : 'Request failed';
+      throw AuthApiException(res.statusCode, msg);
+    }
+    final data = decoded['data'];
+    return data is Map<String, dynamic> ? data : const {};
   }
 
   Future<Map<String, dynamic>> _post(
