@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/finance/clock.dart';
 import '../../../core/finance/money.dart';
 import '../../../core/storage/finance_session_provider.dart';
+import '../../receipts/data/receipt_providers.dart';
+import '../../receipts/presentation/connected_receipt_attachments_screen.dart';
 import '../domain/finance_models.dart';
 import 'finance_providers.dart';
 
@@ -454,6 +456,9 @@ class _AccountsTransactionsScreenState
       ref
           .read(financeRepositoryProvider)
           .deleteTransaction(widget.userId, txId);
+      await ref
+          .read(receiptServiceProvider)
+          .deleteForTransaction(userId: widget.userId, transactionId: txId);
       ref.read(financeRevisionProvider.notifier).bump();
       setState(() {});
     }
@@ -619,6 +624,18 @@ class _AccountsTransactionsScreenState
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(tx.amount.toDecimalString()),
+                    IconButton(
+                      tooltip: 'Receipt attachments',
+                      icon: const Icon(Icons.attach_file),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ConnectedReceiptAttachmentsScreen(
+                            userId: widget.userId,
+                            transactionId: tx.id,
+                          ),
+                        ),
+                      ),
+                    ),
                     IconButton(
                       tooltip: 'Edit transaction',
                       icon: const Icon(Icons.edit_outlined),

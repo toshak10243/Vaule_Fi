@@ -11,6 +11,7 @@ import 'core/config/app_info.dart';
 import 'core/storage/encrypted_storage_errors.dart';
 import 'core/storage/finance_storage_bootstrap.dart';
 import 'core/storage/secure_key_store.dart';
+import 'features/receipts/data/receipt_providers.dart';
 import 'features/targets/presentation/target_providers.dart';
 import 'features/transactions/presentation/finance_providers.dart';
 
@@ -32,6 +33,13 @@ Future<void> main() async {
           targetRepositoryProvider.overrideWithValue(
             storageSession.targetStore,
           ),
+          receiptRepositoryProvider.overrideWithValue(
+            storageSession.receiptStore,
+          ),
+          receiptBlobStoreProvider.overrideWithValue(
+            storageSession.receiptBlobStore,
+          ),
+          receiptKeyHexProvider.overrideWithValue(storageSession.receiptKeyHex),
         ],
         child: const ValuFiApp(),
       ),
