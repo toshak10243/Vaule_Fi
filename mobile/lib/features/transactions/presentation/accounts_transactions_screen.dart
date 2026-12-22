@@ -25,6 +25,101 @@ class _AccountsTransactionsScreenState
   TransactionKind? _selectedKind;
   PaymentChannel? _selectedChannel;
 
+  Future<void> _showManageCategoriesDialog() async {
+    final nameCtrl = TextEditingController();
+    var kind = TransactionKind.expense;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final repo = ref.read(financeRepositoryProvider);
+          final categories = repo.listCategories(widget.userId);
+          return AlertDialog(
+            title: const Text('Manage Categories'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: nameCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Category Name',
+                    ),
+                  ),
+                  DropdownButton<TransactionKind>(
+                    value: kind,
+                    isExpanded: true,
+                    items: const [
+                      DropdownMenuItem(
+                        value: TransactionKind.income,
+                        child: Text('income'),
+                      ),
+                      DropdownMenuItem(
+                        value: TransactionKind.expense,
+                        child: Text('expense'),
+                      ),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setDialogState(() => kind = v);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  ...categories.map(
+                    (c) => ListTile(
+                      dense: true,
+                      title: Text(c.name),
+                      subtitle: Text(c.kind.name),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Close'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final name = nameCtrl.text.trim();
+                  if (name.isEmpty) return;
+                  repo.saveCategory(
+                    FinanceCategory(
+                      id: 'cat-${DateTime.now().microsecondsSinceEpoch}',
+                      userId: widget.userId,
+                      name: name,
+                      kind: kind,
+                    ),
+                  );
+                  nameCtrl.clear();
+                  setDialogState(() {});
+                  setState(() {});
+                },
+                child: const Text('Add Category'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _toggleArchiveAccount(FinanceAccount account) async {
+    final repo = ref.read(financeRepositoryProvider);
+    repo.saveAccount(
+      FinanceAccount(
+        id: account.id,
+        userId: account.userId,
+        name: account.name,
+        type: account.type,
+        openingBalance: account.openingBalance,
+        isArchived: !account.isArchived,
+      ),
+    );
+    ref.read(financeRevisionProvider.notifier).bump();
+    setState(() {});
+  }
+
   Future<void> _showAccountDialog({FinanceAccount? existing}) async {
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
     final balanceCtrl = TextEditingController(
@@ -142,6 +237,12 @@ class _AccountsTransactionsScreenState
         (accounts.length > 1 ? accounts[1].id : null);
     final now = DateTime.now().toUtc();
     var txDate = existing?.date ?? LocalDate(now.year, now.month, now.day);
+    final categories = ref
+        .read(financeRepositoryProvider)
+        .listCategories(widget.userId);
+    var categoryId =
+        existing?.categoryId ??
+        (categories.isNotEmpty ? categories.first.id : 'cat-${kind.name}');
     String? error;
 
     await showDialog<void>(
@@ -208,6 +309,24 @@ class _AccountsTransactionsScreenState
                     if (v != null) setDialogState(() => channel = v);
                   },
                 ),
+                if (categories.isNotEmpty)
+                  DropdownButton<String>(
+                    value: categories.any((c) => c.id == categoryId)
+                        ? categoryId
+                        : categories.first.id,
+                    isExpanded: true,
+                    items: categories
+                        .map(
+                          (c) => DropdownMenuItem(
+                            value: c.id,
+                            child: Text(c.name),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setDialogState(() => categoryId = v);
+                    },
+                  ),
                 TextField(
                   controller: amountCtrl,
                   keyboardType: const TextInputType.numberWithOptions(
@@ -288,7 +407,7 @@ class _AccountsTransactionsScreenState
                       destinationAccountId: kind == TransactionKind.transfer
                           ? destAccountId
                           : null,
-                      categoryId: existing?.categoryId ?? 'cat-${kind.name}',
+                      categoryId: categoryId,
                       kind: kind,
                       channel: channel,
                       amount: amount,
@@ -354,6 +473,11 @@ class _AccountsTransactionsScreenState
         title: const Text('Accounts & Transactions'),
         actions: [
           IconButton(
+            tooltip: 'Manage categories',
+            icon: const Icon(Icons.category_outlined),
+            onPressed: _showManageCategoriesDialog,
+          ),
+          IconButton(
             tooltip: 'Add account',
             icon: const Icon(Icons.account_balance_wallet_outlined),
             onPressed: _showAccountDialog,
@@ -362,7 +486,9 @@ class _AccountsTransactionsScreenState
       ),
       floatingActionButton: FloatingActionButton(
         tooltip: 'Record transaction',
-        onPressed: () => _showAddTransactionDialog(overview.accounts),
+        onPressed: () => _showAddTransactionDialog(
+          overview.accounts.where((a) => !a.isArchived).toList(),
+        ),
         child: const Icon(Icons.add),
       ),
       body: ListView(
@@ -417,12 +543,23 @@ class _AccountsTransactionsScreenState
           else
             ...overview.accounts.map(
               (a) => ListTile(
-                title: Text(a.name),
+                title: Text(a.isArchived ? '${a.name} (Archived)' : a.name),
                 subtitle: Text(a.type.name),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(overview.balances[a.id]?.toDecimalString() ?? '0.00'),
+                    IconButton(
+                      tooltip: a.isArchived
+                          ? 'Restore account'
+                          : 'Archive account',
+                      icon: Icon(
+                        a.isArchived
+                            ? Icons.unarchive_outlined
+                            : Icons.archive_outlined,
+                      ),
+                      onPressed: () => _toggleArchiveAccount(a),
+                    ),
                     IconButton(
                       tooltip: 'Edit account',
                       icon: const Icon(Icons.edit_outlined),

@@ -1,14 +1,60 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'app/router/app_router.dart';
 import 'app/theme/theme_mode_provider.dart';
 import 'app/theme/valufi_theme.dart';
 import 'core/config/app_info.dart';
+import 'core/storage/encrypted_storage_errors.dart';
+import 'core/storage/finance_storage_bootstrap.dart';
+import 'core/storage/secure_key_store.dart';
+import 'features/targets/presentation/target_providers.dart';
+import 'features/transactions/presentation/finance_providers.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const ProviderScope(child: ValuFiApp()));
+  try {
+    final docsDir = await getApplicationDocumentsDirectory();
+    final bootstrap = FinanceStorageBootstrap(
+      keyStore: PlatformSecureKeyStore(),
+      directory: Directory(docsDir.path),
+    );
+    final storageSession = await bootstrap.openSession();
+    runApp(
+      ProviderScope(
+        overrides: [
+          financeRepositoryProvider.overrideWithValue(
+            storageSession.financeStore,
+          ),
+          targetRepositoryProvider.overrideWithValue(
+            storageSession.targetStore,
+          ),
+        ],
+        child: const ValuFiApp(),
+      ),
+    );
+  } on EncryptedStorageException catch (e) {
+    // Fail closed — never fall back to plaintext or in-memory storage.
+    runApp(
+      MaterialApp(
+        title: AppInfo.name,
+        home: Scaffold(
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                'Secure storage unavailable: ${e.message}',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class ValuFiApp extends ConsumerWidget {

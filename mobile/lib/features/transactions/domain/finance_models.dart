@@ -14,6 +14,7 @@ class FinanceAccount {
     required this.name,
     required this.type,
     required this.openingBalance,
+    this.isArchived = false,
   });
 
   final String id;
@@ -21,6 +22,7 @@ class FinanceAccount {
   final String name;
   final FinanceAccountType type;
   final Money openingBalance;
+  final bool isArchived;
 }
 
 class FinanceCategory {

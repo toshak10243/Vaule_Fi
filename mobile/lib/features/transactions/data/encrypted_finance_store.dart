@@ -70,7 +70,8 @@ class EncryptedFinanceStore implements FinanceRepository {
         name TEXT NOT NULL,
         type TEXT NOT NULL,
         currency TEXT NOT NULL,
-        opening_minor_units INTEGER NOT NULL
+        opening_minor_units INTEGER NOT NULL,
+        is_archived INTEGER NOT NULL DEFAULT 0
       );
       CREATE TABLE IF NOT EXISTS finance_categories (
         id TEXT PRIMARY KEY,
@@ -92,6 +93,14 @@ class EncryptedFinanceStore implements FinanceRepository {
         remarks TEXT NOT NULL DEFAULT ''
       );
     ''');
+    // Safe additive migration for existing encrypted databases without is_archived.
+    try {
+      db.execute(
+        'ALTER TABLE finance_accounts ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0;',
+      );
+    } on raw_sqlite.SqliteException {
+      // Column already exists.
+    }
   }
 
   void close() {
@@ -104,7 +113,7 @@ class EncryptedFinanceStore implements FinanceRepository {
   @override
   List<FinanceAccount> listAccounts(String userId) {
     final rows = _db.select(
-      'SELECT id, user_id, name, type, currency, opening_minor_units '
+      'SELECT id, user_id, name, type, currency, opening_minor_units, is_archived '
       'FROM finance_accounts WHERE user_id = ? ORDER BY name;',
       [userId],
     );
@@ -119,6 +128,7 @@ class EncryptedFinanceStore implements FinanceRepository {
               r['opening_minor_units'] as int,
               currency: _parseCurrency(r['currency'] as String),
             ),
+            isArchived: (r['is_archived'] as int? ?? 0) != 0,
           ),
         )
         .toList(growable: false);
@@ -127,10 +137,11 @@ class EncryptedFinanceStore implements FinanceRepository {
   @override
   void saveAccount(FinanceAccount account) {
     _db.execute(
-      'INSERT INTO finance_accounts (id, user_id, name, type, currency, opening_minor_units) '
-      'VALUES (?, ?, ?, ?, ?, ?) '
+      'INSERT INTO finance_accounts (id, user_id, name, type, currency, opening_minor_units, is_archived) '
+      'VALUES (?, ?, ?, ?, ?, ?, ?) '
       'ON CONFLICT(id) DO UPDATE SET name=excluded.name, type=excluded.type, '
-      'opening_minor_units=excluded.opening_minor_units WHERE user_id=excluded.user_id;',
+      'opening_minor_units=excluded.opening_minor_units, is_archived=excluded.is_archived '
+      'WHERE user_id=excluded.user_id;',
       [
         account.id,
         account.userId,
@@ -138,6 +149,7 @@ class EncryptedFinanceStore implements FinanceRepository {
         account.type.name,
         account.openingBalance.currency.code,
         account.openingBalance.minorUnits,
+        account.isArchived ? 1 : 0,
       ],
     );
   }
@@ -229,31 +241,38 @@ class EncryptedFinanceStore implements FinanceRepository {
             tx.destinationAccountId == tx.accountId)) {
       throw ArgumentError('Transfer requires a distinct destination account.');
     }
-    _db.execute(
-      'INSERT INTO finance_transactions '
-      '(id, user_id, account_id, destination_account_id, category_id, kind, '
-      'channel, currency, amount_minor_units, tx_date, remarks) '
-      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
-      'ON CONFLICT(id) DO UPDATE SET account_id=excluded.account_id, '
-      'destination_account_id=excluded.destination_account_id, '
-      'category_id=excluded.category_id, kind=excluded.kind, '
-      'channel=excluded.channel, currency=excluded.currency, '
-      'amount_minor_units=excluded.amount_minor_units, tx_date=excluded.tx_date, '
-      'remarks=excluded.remarks WHERE user_id=excluded.user_id;',
-      [
-        tx.id,
-        tx.userId,
-        tx.accountId,
-        tx.destinationAccountId,
-        tx.categoryId,
-        tx.kind.name,
-        tx.channel.name,
-        tx.amount.currency.code,
-        tx.amount.minorUnits,
-        tx.date.toIsoString(),
-        tx.remarks,
-      ],
-    );
+    _db.execute('BEGIN IMMEDIATE;');
+    try {
+      _db.execute(
+        'INSERT INTO finance_transactions '
+        '(id, user_id, account_id, destination_account_id, category_id, kind, '
+        'channel, currency, amount_minor_units, tx_date, remarks) '
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
+        'ON CONFLICT(id) DO UPDATE SET account_id=excluded.account_id, '
+        'destination_account_id=excluded.destination_account_id, '
+        'category_id=excluded.category_id, kind=excluded.kind, '
+        'channel=excluded.channel, currency=excluded.currency, '
+        'amount_minor_units=excluded.amount_minor_units, tx_date=excluded.tx_date, '
+        'remarks=excluded.remarks WHERE user_id=excluded.user_id;',
+        [
+          tx.id,
+          tx.userId,
+          tx.accountId,
+          tx.destinationAccountId,
+          tx.categoryId,
+          tx.kind.name,
+          tx.channel.name,
+          tx.amount.currency.code,
+          tx.amount.minorUnits,
+          tx.date.toIsoString(),
+          tx.remarks,
+        ],
+      );
+      _db.execute('COMMIT;');
+    } catch (_) {
+      _db.execute('ROLLBACK;');
+      rethrow;
+    }
   }
 
   @override
