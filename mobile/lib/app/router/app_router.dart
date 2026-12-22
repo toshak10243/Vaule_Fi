@@ -10,6 +10,7 @@ import '../../features/boot/presentation/boot_screen.dart';
 import '../../features/analytics/presentation/analytics_screen.dart';
 import '../../features/shell/presentation/foundation_home_screen.dart';
 import '../../features/targets/presentation/monthly_targets_screen.dart';
+import '../../features/profile/presentation/connected_profile_screen.dart';
 import '../../features/transactions/presentation/accounts_transactions_screen.dart';
 
 /// Named route paths for ValuFi.
@@ -22,6 +23,7 @@ abstract final class AppRoutes {
   static const String transactions = '/transactions';
   static const String targets = '/targets';
   static const String analytics = '/analytics';
+  static const String profile = '/profile';
 }
 
 /// Pure route-guard predicate used by GoRouter and unit tests.
@@ -129,6 +131,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             initialMonth: now.month,
           );
         },
+      ),
+      GoRoute(
+        path: AppRoutes.profile,
+        name: 'profile',
+        builder: (context, state) => ConnectedProfileScreen(
+          userId: authState.session?.userId ?? 'anonymous',
+        ),
       ),
     ],
   );

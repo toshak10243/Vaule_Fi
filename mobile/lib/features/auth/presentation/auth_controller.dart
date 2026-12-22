@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/storage/finance_session_provider.dart';
+import '../../profile/presentation/profile_controller.dart';
 import '../data/auth_api_client.dart';
 import '../data/auth_token_store.dart';
 import '../data/passkey_adapter.dart';
@@ -208,6 +209,7 @@ class AuthController extends Notifier<AuthState> {
 
   void setAuthenticated(AuthSessionSummary session) {
     state = AuthState(status: AuthStatus.authenticated, session: session);
+    ref.read(profileControllerProvider.notifier).clear();
     ref.read(financeRevisionProvider.notifier).bump();
   }
 
@@ -231,6 +233,7 @@ class AuthController extends Notifier<AuthState> {
 
   void logout() {
     state = const AuthState(status: AuthStatus.unauthenticated);
+    ref.read(profileControllerProvider.notifier).clear();
     ref.read(financeRevisionProvider.notifier).bump();
   }
 }
