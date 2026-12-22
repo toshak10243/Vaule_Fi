@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { isValidTotpCode, normalizeAdminEmail } from "@/lib/admin-auth";
+import { AdminTotpEnrollCard } from "./AdminTotpEnrollCard";
 
 export interface AdminLoginCardProps {
   onPrimaryLogin: (
@@ -21,7 +22,7 @@ export function AdminLoginCard({
   onPrimaryLogin,
   onVerifyMfa,
 }: AdminLoginCardProps) {
-  const [step, setStep] = useState<"primary" | "mfa">("primary");
+  const [step, setStep] = useState<"primary" | "mfa" | "enroll">("primary");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authTxId, setAuthTxId] = useState<string | null>(null);
@@ -94,7 +95,24 @@ export function AdminLoginCard({
         </div>
       )}
 
-      {step === "primary" ? (
+      {step === "enroll" && authTxId ? (
+        <div className="mt-4 space-y-3">
+          <AdminTotpEnrollCard
+            authTxId={authTxId}
+            onConfirmed={() => {
+              setError(null);
+              setStep("mfa");
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => setStep("mfa")}
+            className="w-full text-center text-xs text-neutral-600 underline dark:text-neutral-400"
+          >
+            Back to verification
+          </button>
+        </div>
+      ) : step === "primary" ? (
         <form onSubmit={handlePrimarySubmit} className="mt-6 space-y-4">
           <div>
             <label htmlFor="admin-email" className="block text-sm font-medium">
@@ -159,6 +177,16 @@ export function AdminLoginCard({
             className="w-full rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900"
           >
             {busy ? "Signing in..." : "Verify & Sign In"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setStep("enroll");
+            }}
+            className="w-full text-center text-xs text-neutral-600 underline dark:text-neutral-400"
+          >
+            First time? Set up authenticator app
           </button>
         </form>
       )}
