@@ -137,6 +137,12 @@ class FoundationHomeScreen extends ConsumerWidget {
                 icon: const Icon(Icons.flag_outlined),
                 label: const Text('Monthly Targets & Savings'),
               ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => context.push(AppRoutes.analytics),
+                icon: const Icon(Icons.bar_chart_outlined),
+                label: const Text('Analytics & Statements'),
+              ),
             ],
           ),
         ),

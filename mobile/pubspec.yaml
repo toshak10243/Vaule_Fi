@@ -45,6 +45,9 @@ dependencies:
   cryptography: ^2.9.0
   file_picker: ^13.6.0
   pdfrx: ^2.2.24
+  pdf: ^3.12.0
+  image: 4.5.4
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:
@@ -72,6 +75,7 @@ flutter:
 
   assets:
     - assets/branding/
+    - assets/fonts/
 
 # Configure native build hooks to bundle official upstream SQLCipher
 # (BSD-style license, AES-256-CBC + HMAC-SHA512 by default in SQLCipher 4)

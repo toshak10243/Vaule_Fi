@@ -7,6 +7,7 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/otp_verification_screen.dart';
 import '../../features/auth/presentation/passkey_enrollment_screen.dart';
 import '../../features/boot/presentation/boot_screen.dart';
+import '../../features/analytics/presentation/analytics_screen.dart';
 import '../../features/shell/presentation/foundation_home_screen.dart';
 import '../../features/targets/presentation/monthly_targets_screen.dart';
 import '../../features/transactions/presentation/accounts_transactions_screen.dart';
@@ -20,6 +21,7 @@ abstract final class AppRoutes {
   static const String passkeyEnroll = '/passkey-enroll';
   static const String transactions = '/transactions';
   static const String targets = '/targets';
+  static const String analytics = '/analytics';
 }
 
 /// Pure route-guard predicate used by GoRouter and unit tests.
@@ -110,6 +112,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final now = DateTime.now().toUtc();
           return MonthlyTargetsScreen(
+            userId: authState.session?.userId ?? 'anonymous',
+            initialYear: now.year,
+            initialMonth: now.month,
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.analytics,
+        name: 'analytics',
+        builder: (context, state) {
+          final now = DateTime.now().toUtc();
+          return AnalyticsStatementsScreen(
             userId: authState.session?.userId ?? 'anonymous',
             initialYear: now.year,
             initialMonth: now.month,
