@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../app/router/app_router.dart';
 import '../../../app/theme/theme_mode_provider.dart';
 import '../../../app/theme/valufi_colors.dart';
 import '../../../app/theme/valufi_theme.dart';
@@ -122,6 +124,18 @@ class FoundationHomeScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () => context.push(AppRoutes.transactions),
+                icon: const Icon(Icons.account_balance_wallet_outlined),
+                label: const Text('Accounts & Transactions'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => context.push(AppRoutes.targets),
+                icon: const Icon(Icons.flag_outlined),
+                label: const Text('Monthly Targets & Savings'),
               ),
             ],
           ),

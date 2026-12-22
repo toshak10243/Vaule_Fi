@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:valufi_app/core/finance/clock.dart';
 import 'package:valufi_app/core/finance/money.dart';
+import 'package:valufi_app/core/storage/finance_session_provider.dart';
 import 'package:valufi_app/features/targets/data/target_repository.dart';
 import 'package:valufi_app/features/targets/presentation/monthly_targets_screen.dart';
 import 'package:valufi_app/features/targets/presentation/target_providers.dart';
@@ -17,7 +18,7 @@ void main() {
         ProviderScope(
           overrides: [
             targetRepositoryProvider.overrideWithValue(repo),
-            monthlyCashflowSourceProvider.overrideWithValue((
+            liveMonthlyCashflowProvider.overrideWithValue((
               incomes: [
                 (
                   date: LocalDate(2026, 12, 10),

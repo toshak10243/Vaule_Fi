@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/finance/money.dart';
+import '../../../core/storage/finance_session_provider.dart';
 import '../domain/monthly_target_models.dart';
 import 'target_providers.dart';
 
@@ -117,7 +118,7 @@ class _MonthlyTargetsScreenState extends ConsumerState<MonthlyTargetsScreen> {
   @override
   Widget build(BuildContext context) {
     final repo = ref.watch(targetRepositoryProvider);
-    final cashflow = ref.watch(monthlyCashflowSourceProvider);
+    final cashflow = ref.watch(liveMonthlyCashflowProvider);
     final summary = computeUserMonthlySummary(
       repo: repo,
       userId: widget.userId,
