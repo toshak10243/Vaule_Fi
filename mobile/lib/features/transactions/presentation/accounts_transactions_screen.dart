@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/finance/clock.dart';
 import '../../../core/finance/money.dart';
+import '../../../core/storage/finance_session_provider.dart';
 import '../domain/finance_models.dart';
 import 'finance_providers.dart';
 
@@ -24,17 +25,19 @@ class _AccountsTransactionsScreenState
   TransactionKind? _selectedKind;
   PaymentChannel? _selectedChannel;
 
-  Future<void> _showAddAccountDialog() async {
-    final nameCtrl = TextEditingController();
-    final balanceCtrl = TextEditingController(text: '0');
-    var type = FinanceAccountType.bank;
+  Future<void> _showAccountDialog({FinanceAccount? existing}) async {
+    final nameCtrl = TextEditingController(text: existing?.name ?? '');
+    final balanceCtrl = TextEditingController(
+      text: existing?.openingBalance.toDecimalString() ?? '0',
+    );
+    var type = existing?.type ?? FinanceAccountType.bank;
     String? error;
 
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Add Account'),
+          title: Text(existing == null ? 'Add Account' : 'Edit Account'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -93,13 +96,16 @@ class _AccountsTransactionsScreenState
                   final repo = ref.read(financeRepositoryProvider);
                   repo.saveAccount(
                     FinanceAccount(
-                      id: 'acc-${DateTime.now().microsecondsSinceEpoch}',
+                      id:
+                          existing?.id ??
+                          'acc-${DateTime.now().microsecondsSinceEpoch}',
                       userId: widget.userId,
                       name: name,
                       type: type,
                       openingBalance: opening,
                     ),
                   );
+                  ref.read(financeRevisionProvider.notifier).bump();
                   Navigator.of(ctx).pop();
                   setState(() {});
                 } catch (_) {
@@ -114,26 +120,37 @@ class _AccountsTransactionsScreenState
     );
   }
 
-  Future<void> _showAddTransactionDialog(List<FinanceAccount> accounts) async {
+  Future<void> _showAddTransactionDialog(
+    List<FinanceAccount> accounts, {
+    FinanceTransaction? existing,
+  }) async {
     if (accounts.isEmpty) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Create an account first.')));
       return;
     }
-    final amountCtrl = TextEditingController();
-    final remarksCtrl = TextEditingController();
-    var kind = TransactionKind.income;
-    var channel = PaymentChannel.digital;
-    var accountId = accounts.first.id;
-    String? destAccountId = accounts.length > 1 ? accounts[1].id : null;
+    final amountCtrl = TextEditingController(
+      text: existing?.amount.toDecimalString() ?? '',
+    );
+    final remarksCtrl = TextEditingController(text: existing?.remarks ?? '');
+    var kind = existing?.kind ?? TransactionKind.income;
+    var channel = existing?.channel ?? PaymentChannel.digital;
+    var accountId = existing?.accountId ?? accounts.first.id;
+    String? destAccountId =
+        existing?.destinationAccountId ??
+        (accounts.length > 1 ? accounts[1].id : null);
+    final now = DateTime.now().toUtc();
+    var txDate = existing?.date ?? LocalDate(now.year, now.month, now.day);
     String? error;
 
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Record Transaction'),
+          title: Text(
+            existing == null ? 'Record Transaction' : 'Edit Transaction',
+          ),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -202,6 +219,31 @@ class _AccountsTransactionsScreenState
                   controller: remarksCtrl,
                   decoration: const InputDecoration(labelText: 'Remarks'),
                 ),
+                TextButton.icon(
+                  onPressed: () async {
+                    final picked = await showDatePicker(
+                      context: ctx,
+                      initialDate: DateTime.utc(
+                        txDate.year,
+                        txDate.month,
+                        txDate.day,
+                      ),
+                      firstDate: DateTime.utc(2020, 1, 1),
+                      lastDate: DateTime.utc(2035, 12, 31),
+                    );
+                    if (picked != null) {
+                      setDialogState(
+                        () => txDate = LocalDate(
+                          picked.year,
+                          picked.month,
+                          picked.day,
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                  label: Text('Date: ${txDate.toIsoString()}'),
+                ),
                 if (error != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
@@ -235,24 +277,26 @@ class _AccountsTransactionsScreenState
                     );
                     return;
                   }
-                  final now = DateTime.now().toUtc();
                   final repo = ref.read(financeRepositoryProvider);
                   repo.saveTransaction(
                     FinanceTransaction(
-                      id: 'tx-${DateTime.now().microsecondsSinceEpoch}',
+                      id:
+                          existing?.id ??
+                          'tx-${DateTime.now().microsecondsSinceEpoch}',
                       userId: widget.userId,
                       accountId: accountId,
                       destinationAccountId: kind == TransactionKind.transfer
                           ? destAccountId
                           : null,
-                      categoryId: 'cat-${kind.name}',
+                      categoryId: existing?.categoryId ?? 'cat-${kind.name}',
                       kind: kind,
                       channel: channel,
                       amount: amount,
-                      date: LocalDate(now.year, now.month, now.day),
+                      date: txDate,
                       remarks: remarksCtrl.text.trim(),
                     ),
                   );
+                  ref.read(financeRevisionProvider.notifier).bump();
                   Navigator.of(ctx).pop();
                   setState(() {});
                 } catch (_) {
@@ -291,6 +335,7 @@ class _AccountsTransactionsScreenState
       ref
           .read(financeRepositoryProvider)
           .deleteTransaction(widget.userId, txId);
+      ref.read(financeRevisionProvider.notifier).bump();
       setState(() {});
     }
   }
@@ -311,7 +356,7 @@ class _AccountsTransactionsScreenState
           IconButton(
             tooltip: 'Add account',
             icon: const Icon(Icons.account_balance_wallet_outlined),
-            onPressed: _showAddAccountDialog,
+            onPressed: _showAccountDialog,
           ),
         ],
       ),
@@ -374,8 +419,16 @@ class _AccountsTransactionsScreenState
               (a) => ListTile(
                 title: Text(a.name),
                 subtitle: Text(a.type.name),
-                trailing: Text(
-                  overview.balances[a.id]?.toDecimalString() ?? '0.00',
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(overview.balances[a.id]?.toDecimalString() ?? '0.00'),
+                    IconButton(
+                      tooltip: 'Edit account',
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () => _showAccountDialog(existing: a),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -429,6 +482,14 @@ class _AccountsTransactionsScreenState
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(tx.amount.toDecimalString()),
+                    IconButton(
+                      tooltip: 'Edit transaction',
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () => _showAddTransactionDialog(
+                        overview.accounts,
+                        existing: tx,
+                      ),
+                    ),
                     IconButton(
                       tooltip: 'Delete transaction',
                       icon: const Icon(Icons.delete_outline),

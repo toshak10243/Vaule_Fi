@@ -8,6 +8,8 @@ import '../../features/auth/presentation/otp_verification_screen.dart';
 import '../../features/auth/presentation/passkey_enrollment_screen.dart';
 import '../../features/boot/presentation/boot_screen.dart';
 import '../../features/shell/presentation/foundation_home_screen.dart';
+import '../../features/targets/presentation/monthly_targets_screen.dart';
+import '../../features/transactions/presentation/accounts_transactions_screen.dart';
 
 /// Named route paths for ValuFi.
 abstract final class AppRoutes {
@@ -16,6 +18,8 @@ abstract final class AppRoutes {
   static const String login = '/login';
   static const String otp = '/otp';
   static const String passkeyEnroll = '/passkey-enroll';
+  static const String transactions = '/transactions';
+  static const String targets = '/targets';
 }
 
 /// Pure route-guard predicate used by GoRouter and unit tests.
@@ -92,6 +96,25 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.foundation,
         name: 'foundation',
         builder: (context, state) => const FoundationHomeScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.transactions,
+        name: 'transactions',
+        builder: (context, state) => AccountsTransactionsScreen(
+          userId: authState.session?.userId ?? 'anonymous',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.targets,
+        name: 'targets',
+        builder: (context, state) {
+          final now = DateTime.now().toUtc();
+          return MonthlyTargetsScreen(
+            userId: authState.session?.userId ?? 'anonymous',
+            initialYear: now.year,
+            initialMonth: now.month,
+          );
+        },
       ),
     ],
   );
