@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/auth_api_client.dart';
 import '../data/auth_token_store.dart';
+import '../data/passkey_adapter.dart';
 import '../data/session_manager.dart';
 import '../domain/auth_state.dart';
 
@@ -13,6 +14,10 @@ final authApiClientProvider = Provider<AuthApiClient>((ref) {
 
 final authTokenStoreProvider = Provider<AuthTokenStore>(
   (ref) => SecureAuthTokenStore(),
+);
+
+final passkeyAdapterProvider = Provider<PasskeyAdapter>(
+  (ref) => PlatformPasskeyAdapter(),
 );
 
 final sessionManagerProvider = Provider<SessionManager>((ref) {
@@ -48,7 +53,69 @@ class AuthController extends Notifier<AuthState> {
 
   AuthApiClient get _api => ref.read(authApiClientProvider);
   AuthTokenStore get _tokens => ref.read(authTokenStoreProvider);
+  PasskeyAdapter get _passkeys => ref.read(passkeyAdapterProvider);
   SessionManager get _sessions => ref.read(sessionManagerProvider);
+
+  /// Runs begin -> native Credential Manager/AuthenticationServices -> finish
+  /// for initial passkey enrollment. Never substitutes fake credentials.
+  Future<bool> enrollPasskey({required String enrollmentToken}) async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final begin = await _api.beginPasskeyRegistration(
+        enrollmentToken: enrollmentToken,
+      );
+      final ceremonyId = begin['ceremony_id'] as String? ?? '';
+      final options = (begin['options'] as Map?)?.cast<String, dynamic>() ?? {};
+      final credential = await _passkeys.registerPasskey(
+        creationOptions: options,
+      );
+      await _api.finishPasskeyRegistration(
+        ceremonyId: ceremonyId,
+        credentialResponse: credential,
+      );
+      state = state.copyWith(isLoading: false, clearError: true);
+      return true;
+    } on AuthApiException catch (e) {
+      setError(e.message);
+      return false;
+    } on PasskeyAdapterException catch (e) {
+      setError(e.message);
+      return false;
+    }
+  }
+
+  /// Runs begin -> native passkey assertion -> finish, persists the rotated
+  /// refresh token securely, stores the in-memory access token, and transitions
+  /// to authenticated state.
+  Future<bool> loginWithPasskey() async {
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      final begin = await _api.beginPasskeyLogin();
+      final ceremonyId = begin['ceremony_id'] as String? ?? '';
+      final options = (begin['options'] as Map?)?.cast<String, dynamic>() ?? {};
+      final assertion = await _passkeys.authenticateWithPasskey(
+        requestOptions: options,
+      );
+      final pair = await _api.finishPasskeyLogin(
+        ceremonyId: ceremonyId,
+        assertionResponse: assertion,
+      );
+      await _tokens.writeRefreshToken(pair.refreshToken);
+      _sessions.setAccessToken(pair.accessToken);
+      state = state.copyWith(
+        status: AuthStatus.authenticated,
+        isLoading: false,
+        clearError: true,
+      );
+      return true;
+    } on AuthApiException catch (e) {
+      setError(e.message);
+      return false;
+    } on PasskeyAdapterException catch (e) {
+      setError(e.message);
+      return false;
+    }
+  }
 
   /// Restores a session after app restart using the persisted refresh token.
   Future<bool> restoreSession() async {

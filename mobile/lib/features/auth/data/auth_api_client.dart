@@ -131,6 +131,44 @@ class AuthApiClient {
     return _get(ConsumerAuthRoutes.meReferral, bearerToken: accessToken);
   }
 
+  Future<Map<String, dynamic>> beginPasskeyRegistration({
+    required String enrollmentToken,
+  }) {
+    return _post(ConsumerAuthRoutes.passkeyRegisterBegin, {
+      'enrollment_token': enrollmentToken,
+    });
+  }
+
+  Future<Map<String, dynamic>> finishPasskeyRegistration({
+    required String ceremonyId,
+    required Map<String, dynamic> credentialResponse,
+  }) {
+    return _post(ConsumerAuthRoutes.passkeyRegisterFinish, {
+      'ceremony_id': ceremonyId,
+      'credential': credentialResponse,
+    });
+  }
+
+  Future<Map<String, dynamic>> beginPasskeyLogin() {
+    return _post(ConsumerAuthRoutes.passkeyLoginBegin, const {});
+  }
+
+  Future<SessionTokenPair> finishPasskeyLogin({
+    required String ceremonyId,
+    required Map<String, dynamic> assertionResponse,
+  }) async {
+    final data = await _post(ConsumerAuthRoutes.passkeyLoginFinish, {
+      'ceremony_id': ceremonyId,
+      'credential': assertionResponse,
+    });
+    return SessionTokenPair(
+      accessToken: data['access_token'] as String? ?? '',
+      refreshToken: data['refresh_token'] as String? ?? '',
+      sessionId: data['session_id'] as String? ?? '',
+      deviceId: data['device_id'] as String? ?? '',
+    );
+  }
+
   Future<Map<String, dynamic>> _get(
     String path, {
     required String bearerToken,
