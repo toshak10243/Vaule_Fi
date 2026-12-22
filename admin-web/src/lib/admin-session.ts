@@ -14,7 +14,9 @@ export interface SessionCookieOptions {
  * Returns hardened cookie attributes for BFF-managed admin sessions.
  * Localhost HTTP development sets secure=false; HTTPS production MUST set secure=true.
  */
-export function buildSessionCookieOptions(isHttps: boolean): SessionCookieOptions {
+export function buildSessionCookieOptions(
+  isHttps: boolean,
+): SessionCookieOptions {
   return {
     httpOnly: true,
     secure: isHttps,
@@ -44,6 +46,9 @@ const ROLE_ALLOWLIST: Record<AdminRole, readonly string[]> = {
 /**
  * Client-side navigation helper (NOT a substitute for server-side RBAC).
  */
-export function canAccessAdminSection(role: AdminRole, section: string): boolean {
+export function canAccessAdminSection(
+  role: AdminRole,
+  section: string,
+): boolean {
   return ROLE_ALLOWLIST[role]?.includes(section) ?? false;
 }

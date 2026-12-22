@@ -37,11 +37,13 @@ export default async function AdminDashboardPage() {
         ValuFi Admin Dashboard
       </h1>
       <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
-        Signed in as <span className="font-mono">{principal.admin_user_id}</span>{" "}
-        ({principal.role}). MFA verified server-side.
+        Signed in as{" "}
+        <span className="font-mono">{principal.admin_user_id}</span> (
+        {principal.role}). MFA verified server-side.
       </p>
       <p className="mt-4 text-xs text-neutral-500">
-        Consumer financial records remain encrypted on-device and are never accessible here.
+        Consumer financial records remain encrypted on-device and are never
+        accessible here.
       </p>
     </main>
   );

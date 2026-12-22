@@ -4,7 +4,10 @@ import { useState, type FormEvent } from "react";
 import { isValidTotpCode, normalizeAdminEmail } from "@/lib/admin-auth";
 
 export interface AdminLoginCardProps {
-  onPrimaryLogin: (email: string, password: string) => Promise<{ auth_tx_id: string }>;
+  onPrimaryLogin: (
+    email: string,
+    password: string,
+  ) => Promise<{ auth_tx_id: string }>;
   onVerifyMfa: (authTxId: string, code: string) => Promise<void>;
 }
 
@@ -14,7 +17,10 @@ export interface AdminLoginCardProps {
  * - Never stores tokens in localStorage or sessionStorage.
  * - Never exposes public administrator self-registration or MFA bypasses.
  */
-export function AdminLoginCard({ onPrimaryLogin, onVerifyMfa }: AdminLoginCardProps) {
+export function AdminLoginCard({
+  onPrimaryLogin,
+  onVerifyMfa,
+}: AdminLoginCardProps) {
   const [step, setStep] = useState<"primary" | "mfa">("primary");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -105,7 +111,10 @@ export function AdminLoginCard({ onPrimaryLogin, onVerifyMfa }: AdminLoginCardPr
             />
           </div>
           <div>
-            <label htmlFor="admin-password" className="block text-sm font-medium">
+            <label
+              htmlFor="admin-password"
+              className="block text-sm font-medium"
+            >
               Password
             </label>
             <input

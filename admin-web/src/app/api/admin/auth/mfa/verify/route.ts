@@ -35,13 +35,18 @@ export async function POST(req: NextRequest) {
   };
   if (!res.ok || !payload.data?.session_token) {
     return NextResponse.json(
-      payload.error ? { error: payload.error } : { error: { message: "MFA failed." } },
+      payload.error
+        ? { error: payload.error }
+        : { error: { message: "MFA failed." } },
       { status: res.status || 401 },
     );
   }
 
   // Never expose session_token to client-side JS; set it strictly as an HttpOnly cookie.
-  const out = NextResponse.json({ data: { authenticated: true } }, { status: 200 });
+  const out = NextResponse.json(
+    { data: { authenticated: true } },
+    { status: 200 },
+  );
   const isHttps = req.nextUrl.protocol === "https:";
   out.cookies.set(
     ADMIN_SESSION_COOKIE,

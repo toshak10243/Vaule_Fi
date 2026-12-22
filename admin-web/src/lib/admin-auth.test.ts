@@ -22,6 +22,8 @@ describe("admin-auth contracts", () => {
 
   it("exposes no public admin self-registration route", () => {
     const routes = Object.values(ADMIN_AUTH_ROUTES);
-    expect(routes.some((r) => r.includes("signup") || r.includes("register"))).toBe(false);
+    expect(
+      routes.some((r) => r.includes("signup") || r.includes("register")),
+    ).toBe(false);
   });
 });
