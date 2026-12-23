@@ -6,11 +6,17 @@ import 'package:valufi_app/app/theme/valufi_colors.dart';
 import 'package:valufi_app/app/theme/valufi_theme.dart';
 import 'package:valufi_app/features/auth/domain/auth_state.dart';
 import 'package:valufi_app/features/auth/presentation/auth_controller.dart';
+import 'package:valufi_app/features/security/presentation/app_lock_controller.dart';
 import 'package:valufi_app/main.dart';
 
 class _AuthenticatedTestAuthController extends AuthController {
   @override
   AuthState build() => const AuthState(status: AuthStatus.authenticated);
+}
+
+class _UnlockedTestAppLockController extends AppLockController {
+  @override
+  AppLockState build() => const AppLockState(status: AppLockStatus.unlocked);
 }
 
 void main() {
@@ -40,6 +46,9 @@ void main() {
           overrides: [
             authControllerProvider.overrideWith(
               _AuthenticatedTestAuthController.new,
+            ),
+            appLockControllerProvider.overrideWith(
+              _UnlockedTestAppLockController.new,
             ),
           ],
           child: const ValuFiApp(),

@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:valufi_app/features/security/presentation/app_lock_controller.dart';
 import 'package:valufi_app/features/transactions/data/finance_repository.dart';
 import 'package:valufi_app/features/transactions/presentation/accounts_transactions_screen.dart';
 import 'package:valufi_app/features/transactions/presentation/finance_providers.dart';
+
+class _UnlockedAppLockController extends AppLockController {
+  @override
+  AppLockState build() => const AppLockState(status: AppLockStatus.unlocked);
+}
 
 void main() {
   testWidgets(
@@ -13,7 +19,12 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [financeRepositoryProvider.overrideWithValue(repo)],
+          overrides: [
+            financeRepositoryProvider.overrideWithValue(repo),
+            appLockControllerProvider.overrideWith(
+              _UnlockedAppLockController.new,
+            ),
+          ],
           child: const MaterialApp(
             home: AccountsTransactionsScreen(userId: 'u1'),
           ),

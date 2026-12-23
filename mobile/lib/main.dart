@@ -12,6 +12,9 @@ import 'core/storage/encrypted_storage_errors.dart';
 import 'core/storage/finance_storage_bootstrap.dart';
 import 'core/storage/secure_key_store.dart';
 import 'features/receipts/data/receipt_providers.dart';
+import 'features/security/data/guarded_finance_repository.dart';
+import 'features/security/data/guarded_target_repository.dart';
+import 'features/security/presentation/app_lock_controller.dart';
 import 'features/targets/presentation/target_providers.dart';
 import 'features/transactions/presentation/finance_providers.dart';
 import 'features/vault/data/bank_card_providers.dart';
@@ -28,11 +31,17 @@ Future<void> main() async {
     runApp(
       ProviderScope(
         overrides: [
-          financeRepositoryProvider.overrideWithValue(
-            storageSession.financeStore,
+          financeRepositoryProvider.overrideWith(
+            (ref) => GuardedFinanceRepository(
+              inner: storageSession.financeStore,
+              guard: ref.read(lockedAccessGuardProvider),
+            ),
           ),
-          targetRepositoryProvider.overrideWithValue(
-            storageSession.targetStore,
+          targetRepositoryProvider.overrideWith(
+            (ref) => GuardedTargetRepository(
+              inner: storageSession.targetStore,
+              guard: ref.read(lockedAccessGuardProvider),
+            ),
           ),
           receiptRepositoryProvider.overrideWithValue(
             storageSession.receiptStore,
@@ -69,11 +78,37 @@ Future<void> main() async {
   }
 }
 
-class ValuFiApp extends ConsumerWidget {
+class ValuFiApp extends ConsumerStatefulWidget {
   const ValuFiApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ValuFiApp> createState() => _ValuFiAppState();
+}
+
+class _ValuFiAppState extends ConsumerState<ValuFiApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      ref.read(appLockControllerProvider.notifier).lock();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeModeProvider);
 

@@ -2,12 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:valufi_app/core/finance/money.dart';
+import 'package:valufi_app/features/security/domain/app_lock_models.dart';
+import 'package:valufi_app/features/security/presentation/app_lock_controller.dart';
 import 'package:valufi_app/features/transactions/data/finance_repository.dart';
 import 'package:valufi_app/features/transactions/domain/finance_models.dart';
 import 'package:valufi_app/features/transactions/presentation/finance_providers.dart';
 import 'package:valufi_app/features/vault/data/bank_card_providers.dart';
 import 'package:valufi_app/features/vault/data/bank_card_repository.dart';
 import 'package:valufi_app/features/vault/presentation/bank_cards_vault_screen.dart';
+
+class _UnlockedAppLockController extends AppLockController {
+  @override
+  AppLockState build() => AppLockState(
+    status: AppLockStatus.unlocked,
+    grant: FreshReauthGrant(
+      userId: 'u1',
+      expiresAtUtc: DateTime.now().toUtc().add(const Duration(minutes: 5)),
+    ),
+  );
+}
 
 void main() {
   testWidgets(
@@ -30,6 +43,9 @@ void main() {
           overrides: [
             financeRepositoryProvider.overrideWithValue(financeRepo),
             bankCardRepositoryProvider.overrideWithValue(vaultRepo),
+            appLockControllerProvider.overrideWith(
+              _UnlockedAppLockController.new,
+            ),
           ],
           child: const MaterialApp(home: BankCardsVaultScreen(userId: 'u1')),
         ),
