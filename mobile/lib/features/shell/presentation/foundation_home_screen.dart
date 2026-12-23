@@ -155,6 +155,12 @@ class FoundationHomeScreen extends ConsumerWidget {
                 icon: const Icon(Icons.person_outline),
                 label: const Text('Profile & Preferences'),
               ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => context.push(AppRoutes.clients),
+                icon: const Icon(Icons.work_outline),
+                label: const Text('Clients & Projects'),
+              ),
             ],
           ),
         ),
