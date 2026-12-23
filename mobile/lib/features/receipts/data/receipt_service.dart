@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../../security/data/locked_access_guard.dart';
 import '../../transactions/data/finance_repository.dart';
 import '../domain/receipt_models.dart';
 import 'encrypted_receipt_blob_store.dart';
@@ -12,13 +13,16 @@ class ReceiptService {
     required FinanceRepository financeRepo,
     required ReceiptRepository receiptRepo,
     required EncryptedReceiptBlobStore blobStore,
+    LockedAccessGuard? guard,
   }) : _financeRepo = financeRepo,
        _receiptRepo = receiptRepo,
-       _blobStore = blobStore;
+       _blobStore = blobStore,
+       _guard = guard;
 
   final FinanceRepository _financeRepo;
   final ReceiptRepository _receiptRepo;
   final EncryptedReceiptBlobStore _blobStore;
+  final LockedAccessGuard? _guard;
 
   Future<ReceiptAttachment> attachReceipt({
     required String keyHex,
@@ -27,6 +31,7 @@ class ReceiptService {
     required String rawFileName,
     required Uint8List bytes,
   }) async {
+    _guard?.requireUnlocked();
     // 1. Verify transaction exists and belongs to the authenticated user.
     final ownsTx = _financeRepo
         .listTransactions(userId)
@@ -76,6 +81,7 @@ class ReceiptService {
     required String transactionId,
     required String attachmentId,
   }) {
+    _guard?.requireUnlocked();
     final owned = _receiptRepo
         .listForTransaction(userId, transactionId)
         .any((a) => a.id == attachmentId);
@@ -102,6 +108,7 @@ class ReceiptService {
     required String userId,
     required String attachmentId,
   }) async {
+    _guard?.requireUnlocked();
     _receiptRepo.queuePendingBlobDelete(userId, attachmentId);
     _receiptRepo.deleteAttachment(userId, attachmentId);
     await _blobStore.deleteBlob(attachmentId);
@@ -113,6 +120,7 @@ class ReceiptService {
     required String userId,
     required String transactionId,
   }) async {
+    _guard?.requireUnlocked();
     final existing = _receiptRepo.listForTransaction(userId, transactionId);
     for (final a in existing) {
       _receiptRepo.queuePendingBlobDelete(userId, a.id);
@@ -127,6 +135,7 @@ class ReceiptService {
   /// Resumes any pending blob-delete tombstones left behind by an interrupted
   /// deletion. Safe to call repeatedly and strictly scoped to [userId].
   Future<int> recoverPendingCleanup({required String userId}) async {
+    _guard?.requireUnlocked();
     final pending = _receiptRepo.listPendingBlobDeletes(userId);
     for (final attachmentId in pending) {
       await _blobStore.deleteBlob(attachmentId);

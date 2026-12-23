@@ -11,6 +11,8 @@ import '../../features/analytics/presentation/analytics_screen.dart';
 import '../../features/shell/presentation/foundation_home_screen.dart';
 import '../../features/targets/presentation/monthly_targets_screen.dart';
 import '../../features/profile/presentation/connected_profile_screen.dart';
+import '../../features/security/presentation/app_lock_controller.dart';
+import '../../features/security/presentation/app_lock_screen.dart';
 import '../../features/transactions/presentation/accounts_transactions_screen.dart';
 import '../../features/vault/presentation/bank_cards_vault_screen.dart';
 
@@ -26,12 +28,14 @@ abstract final class AppRoutes {
   static const String analytics = '/analytics';
   static const String vault = '/vault';
   static const String profile = '/profile';
+  static const String lock = '/lock';
 }
 
 /// Pure route-guard predicate used by GoRouter and unit tests.
 String? computeAuthRedirect({
   required AuthStatus status,
   required String location,
+  AppLockStatus lockStatus = AppLockStatus.unlocked,
 }) {
   if (location == AppRoutes.boot) return null;
 
@@ -41,6 +45,13 @@ String? computeAuthRedirect({
       location == AppRoutes.passkeyEnroll;
 
   if (status == AuthStatus.authenticated) {
+    if (lockStatus == AppLockStatus.locked ||
+        lockStatus == AppLockStatus.unconfigured) {
+      return location == AppRoutes.lock ? null : AppRoutes.lock;
+    }
+    if (location == AppRoutes.lock) {
+      return AppRoutes.foundation;
+    }
     return isAuthRoute ? AppRoutes.foundation : null;
   }
 
@@ -58,11 +69,13 @@ String? computeAuthRedirect({
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authControllerProvider);
+  final lockState = ref.watch(appLockControllerProvider);
   return GoRouter(
     initialLocation: AppRoutes.boot,
     redirect: (context, state) => computeAuthRedirect(
       status: authState.status,
       location: state.matchedLocation,
+      lockStatus: lockState.status,
     ),
     routes: [
       GoRoute(
@@ -147,6 +160,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => ConnectedProfileScreen(
           userId: authState.session?.userId ?? 'anonymous',
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.lock,
+        name: 'lock',
+        builder: (context, state) =>
+            AppLockScreen(userId: authState.session?.userId ?? 'anonymous'),
       ),
     ],
   );

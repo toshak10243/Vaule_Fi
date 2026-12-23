@@ -10,7 +10,7 @@ import androidx.credentials.exceptions.CreateCredentialCancellationException
 import androidx.credentials.exceptions.CreateCredentialException
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import kotlinx.coroutines.CoroutineScope
@@ -28,7 +28,7 @@ import org.json.JSONObject
  * Runtime passkey ceremonies require a production HTTPS RP ID with verified
  * Digital Asset Links (`/.well-known/assetlinks.json`).
  */
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     private val passkeyChannel = "valufi/passkeys"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 

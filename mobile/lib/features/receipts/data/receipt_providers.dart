@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../security/presentation/app_lock_controller.dart';
 import '../../transactions/presentation/finance_providers.dart';
 import '../domain/receipt_models.dart';
 import 'encrypted_receipt_blob_store.dart';
@@ -25,11 +26,15 @@ final receiptBlobStoreProvider = Provider<EncryptedReceiptBlobStore>(
 final receiptKeyHexProvider = Provider<String?>((ref) => null);
 
 /// Unified receipt application service bound to the canonical finance repo.
+/// Fails closed while the app is locked.
 final receiptServiceProvider = Provider<ReceiptService>((ref) {
+  final guard = ref.read(lockedAccessGuardProvider);
+  guard.requireUnlocked();
   return ReceiptService(
     financeRepo: ref.watch(financeRepositoryProvider),
     receiptRepo: ref.watch(receiptRepositoryProvider),
     blobStore: ref.watch(receiptBlobStoreProvider),
+    guard: guard,
   );
 });
 
@@ -39,6 +44,7 @@ List<ReceiptAttachment> listTransactionReceipts({
   required String userId,
   required String transactionId,
 }) {
+  ref.read(lockedAccessGuardProvider).requireUnlocked();
   return ref
       .watch(receiptRepositoryProvider)
       .listForTransaction(userId, transactionId);
