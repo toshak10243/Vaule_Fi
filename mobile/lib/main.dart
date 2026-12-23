@@ -14,6 +14,7 @@ import 'core/storage/secure_key_store.dart';
 import 'features/receipts/data/receipt_providers.dart';
 import 'features/targets/presentation/target_providers.dart';
 import 'features/transactions/presentation/finance_providers.dart';
+import 'features/vault/data/bank_card_providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,6 +41,9 @@ Future<void> main() async {
             storageSession.receiptBlobStore,
           ),
           receiptKeyHexProvider.overrideWithValue(storageSession.receiptKeyHex),
+          bankCardRepositoryProvider.overrideWithValue(
+            storageSession.bankCardStore,
+          ),
         ],
         child: const ValuFiApp(),
       ),

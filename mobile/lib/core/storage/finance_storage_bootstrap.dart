@@ -4,6 +4,7 @@ import '../../features/receipts/data/encrypted_receipt_blob_store.dart';
 import '../../features/receipts/data/encrypted_receipt_store.dart';
 import '../../features/targets/data/encrypted_target_store.dart';
 import '../../features/transactions/data/encrypted_finance_store.dart';
+import '../../features/vault/data/encrypted_bank_card_store.dart';
 import 'database_key_manager.dart';
 import 'secure_key_store.dart';
 
@@ -16,6 +17,7 @@ class FinanceStorageSession {
     required this.receiptStore,
     required this.receiptBlobStore,
     required this.receiptKeyHex,
+    required this.bankCardStore,
   });
 
   final EncryptedFinanceStore financeStore;
@@ -23,6 +25,7 @@ class FinanceStorageSession {
   final EncryptedReceiptStore receiptStore;
   final EncryptedReceiptBlobStore receiptBlobStore;
   final String receiptKeyHex;
+  final EncryptedBankCardStore bankCardStore;
   bool _closed = false;
 
   bool get isClosed => _closed;
@@ -33,6 +36,7 @@ class FinanceStorageSession {
     financeStore.close();
     targetStore.close();
     receiptStore.close();
+    bankCardStore.close();
   }
 }
 
@@ -53,6 +57,7 @@ class FinanceStorageBootstrap {
   File get financeDbFile => File('${_directory.path}/finance.db');
   File get targetsDbFile => File('${_directory.path}/targets.db');
   File get receiptsDbFile => File('${_directory.path}/receipts.db');
+  File get vaultDbFile => File('${_directory.path}/vault.db');
   Directory get receiptBlobsDir =>
       Directory('${_directory.path}/receipt_blobs');
 
@@ -60,7 +65,8 @@ class FinanceStorageBootstrap {
     final existingAny =
         await financeDbFile.exists() ||
         await targetsDbFile.exists() ||
-        await receiptsDbFile.exists();
+        await receiptsDbFile.exists() ||
+        await vaultDbFile.exists();
     final keyHex = await _keyManager.getOrCreateKey(
       databaseExists: existingAny,
     );
@@ -69,13 +75,18 @@ class FinanceStorageBootstrap {
       keyHex: keyHex,
     );
     EncryptedTargetStore? targetStore;
+    EncryptedReceiptStore? receiptStore;
     try {
       targetStore = EncryptedTargetStore.open(
         file: targetsDbFile,
         keyHex: keyHex,
       );
-      final receiptStore = EncryptedReceiptStore.open(
+      receiptStore = EncryptedReceiptStore.open(
         file: receiptsDbFile,
+        keyHex: keyHex,
+      );
+      final bankCardStore = EncryptedBankCardStore.open(
+        file: vaultDbFile,
         keyHex: keyHex,
       );
       final receiptBlobStore = EncryptedReceiptBlobStore(
@@ -87,8 +98,10 @@ class FinanceStorageBootstrap {
         receiptStore: receiptStore,
         receiptBlobStore: receiptBlobStore,
         receiptKeyHex: keyHex,
+        bankCardStore: bankCardStore,
       );
     } catch (_) {
+      receiptStore?.close();
       targetStore?.close();
       financeStore.close();
       rethrow;
