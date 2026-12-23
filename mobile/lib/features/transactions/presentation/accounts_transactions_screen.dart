@@ -154,6 +154,10 @@ class _AccountsTransactionsScreenState
                     value: FinanceAccountType.cashWallet,
                     child: Text('Cash Wallet'),
                   ),
+                  DropdownMenuItem(
+                    value: FinanceAccountType.creditCardLiability,
+                    child: Text('Credit Card Liability'),
+                  ),
                 ],
                 onChanged: (v) {
                   if (v != null) setDialogState(() => type = v);

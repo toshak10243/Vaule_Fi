@@ -80,4 +80,29 @@ class AnalyticsEngine {
       netSavings: income - expense,
     );
   }
+
+  /// Separates asset account balances (`bank`, `cashWallet`) from liability
+  /// accounts (`creditCardLiability`) using exact integer minor-unit math.
+  static ({Money assets, Money liabilities, Money netAssets}) computeNetWorth({
+    required String userId,
+    required List<FinanceAccount> accounts,
+    required Money Function(String accountId) balanceOf,
+  }) {
+    var assets = 0;
+    var liabilities = 0;
+    for (final a in accounts) {
+      if (a.userId != userId) continue;
+      final bal = balanceOf(a.id).minorUnits;
+      if (a.type == FinanceAccountType.creditCardLiability) {
+        liabilities += bal < 0 ? -bal : 0;
+      } else {
+        assets += bal;
+      }
+    }
+    return (
+      assets: Money.fromMinor(assets),
+      liabilities: Money.fromMinor(liabilities),
+      netAssets: Money.fromMinor(assets - liabilities),
+    );
+  }
 }
