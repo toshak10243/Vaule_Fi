@@ -149,6 +149,12 @@ class FoundationHomeScreen extends ConsumerWidget {
                 icon: const Icon(Icons.credit_card_outlined),
                 label: const Text('Bank & Card Vault'),
               ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => context.push(AppRoutes.profile),
+                icon: const Icon(Icons.person_outline),
+                label: const Text('Profile & Preferences'),
+              ),
             ],
           ),
         ),
