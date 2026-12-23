@@ -71,6 +71,12 @@ class _AnalyticsStatementsScreenState
     final repo = ref.watch(financeRepositoryProvider);
     final targetRepo = ref.watch(targetRepositoryProvider);
     final allTx = repo.listTransactions(widget.userId);
+    final netWorth = AnalyticsEngine.computeNetWorth(
+      userId: widget.userId,
+      accounts: repo.listAccounts(widget.userId),
+      balanceOf: (accountId) =>
+          repo.calculateAccountBalance(widget.userId, accountId),
+    );
     final summary = AnalyticsEngine.computeMonthly(
       userId: widget.userId,
       year: _year,
@@ -200,6 +206,18 @@ class _AnalyticsStatementsScreenState
           ListTile(
             title: const Text('Monthly Savings'),
             trailing: Text(summary.savings.toDecimalString()),
+          ),
+          ListTile(
+            title: const Text('Total Assets'),
+            trailing: Text(netWorth.assets.toDecimalString()),
+          ),
+          ListTile(
+            title: const Text('Outstanding Liabilities'),
+            trailing: Text(netWorth.liabilities.toDecimalString()),
+          ),
+          ListTile(
+            title: const Text('Net Assets'),
+            trailing: Text(netWorth.netAssets.toDecimalString()),
           ),
           ListTile(
             title: const Text('Target Progress'),

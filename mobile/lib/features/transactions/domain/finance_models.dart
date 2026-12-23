@@ -5,7 +5,7 @@ enum PaymentChannel { cash, digital }
 
 enum TransactionKind { income, expense, transfer }
 
-enum FinanceAccountType { bank, cashWallet }
+enum FinanceAccountType { bank, cashWallet, creditCardLiability }
 
 class FinanceAccount {
   const FinanceAccount({

@@ -243,6 +243,65 @@ class EncryptedFinanceStore implements FinanceRepository {
     }
     _db.execute('BEGIN IMMEDIATE;');
     try {
+      if (tx.kind == TransactionKind.transfer &&
+          tx.destinationAccountId != null) {
+        final destRows = _db.select(
+          'SELECT type FROM finance_accounts WHERE id = ? AND user_id = ?;',
+          [tx.destinationAccountId, tx.userId],
+        );
+        if (destRows.isNotEmpty &&
+            destRows.first['type'] ==
+                FinanceAccountType.creditCardLiability.name) {
+          final currentBal = calculateAccountBalance(
+            tx.userId,
+            tx.destinationAccountId!,
+          );
+          final priorRows = _db.select(
+            'SELECT amount_minor_units, kind, destination_account_id '
+            'FROM finance_transactions WHERE id = ? AND user_id = ?;',
+            [tx.id, tx.userId],
+          );
+          var effectiveMinor = currentBal.minorUnits;
+          if (priorRows.isNotEmpty) {
+            final p = priorRows.first;
+            if (p['kind'] == TransactionKind.transfer.name &&
+                p['destination_account_id'] == tx.destinationAccountId) {
+              effectiveMinor -= p['amount_minor_units'] as int;
+            }
+          }
+          if (effectiveMinor + tx.amount.minorUnits > 0) {
+            throw ArgumentError(
+              'Repayment exceeds outstanding credit-card liability.',
+            );
+          }
+        }
+      }
+      if (tx.kind == TransactionKind.expense) {
+        final accRows = _db.select(
+          'SELECT type FROM finance_accounts WHERE id = ? AND user_id = ?;',
+          [tx.accountId, tx.userId],
+        );
+        if (accRows.isNotEmpty &&
+            accRows.first['type'] ==
+                FinanceAccountType.creditCardLiability.name) {
+          final priorRows = _db.select(
+            'SELECT amount_minor_units, kind, account_id '
+            'FROM finance_transactions WHERE id = ? AND user_id = ?;',
+            [tx.id, tx.userId],
+          );
+          if (priorRows.isNotEmpty &&
+              priorRows.first['kind'] == TransactionKind.expense.name &&
+              priorRows.first['account_id'] == tx.accountId) {
+            final oldAmount = priorRows.first['amount_minor_units'] as int;
+            final currentBal = calculateAccountBalance(tx.userId, tx.accountId);
+            if (currentBal.minorUnits + oldAmount - tx.amount.minorUnits > 0) {
+              throw ArgumentError(
+                'Cannot reduce credit-card purchase below already repaid amount.',
+              );
+            }
+          }
+        }
+      }
       _db.execute(
         'INSERT INTO finance_transactions '
         '(id, user_id, account_id, destination_account_id, category_id, kind, '
@@ -277,10 +336,43 @@ class EncryptedFinanceStore implements FinanceRepository {
 
   @override
   void deleteTransaction(String userId, String txId) {
-    _db.execute(
-      'DELETE FROM finance_transactions WHERE id = ? AND user_id = ?;',
-      [txId, userId],
-    );
+    _db.execute('BEGIN IMMEDIATE;');
+    try {
+      final rows = _db.select(
+        'SELECT account_id, destination_account_id, kind, amount_minor_units '
+        'FROM finance_transactions WHERE id = ? AND user_id = ?;',
+        [txId, userId],
+      );
+      if (rows.isNotEmpty) {
+        final r = rows.first;
+        if (r['kind'] == TransactionKind.expense.name) {
+          final accId = r['account_id'] as String;
+          final accRows = _db.select(
+            'SELECT type FROM finance_accounts WHERE id = ? AND user_id = ?;',
+            [accId, userId],
+          );
+          if (accRows.isNotEmpty &&
+              accRows.first['type'] ==
+                  FinanceAccountType.creditCardLiability.name) {
+            final currentBal = calculateAccountBalance(userId, accId);
+            final removedAmount = r['amount_minor_units'] as int;
+            if (currentBal.minorUnits + removedAmount > 0) {
+              throw StateError(
+                'Cannot delete credit-card purchase that would leave a positive liability balance.',
+              );
+            }
+          }
+        }
+      }
+      _db.execute(
+        'DELETE FROM finance_transactions WHERE id = ? AND user_id = ?;',
+        [txId, userId],
+      );
+      _db.execute('COMMIT;');
+    } catch (_) {
+      _db.execute('ROLLBACK;');
+      rethrow;
+    }
   }
 
   @override

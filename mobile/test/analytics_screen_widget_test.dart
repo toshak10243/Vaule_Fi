@@ -66,6 +66,11 @@ void main() {
       expect(find.text('Income: 35000.00'), findsOneWidget);
       expect(find.text('Expenses: 12000.00'), findsOneWidget);
       expect(find.text('23000.00'), findsOneWidget);
+      expect(find.text('Total Assets'), findsOneWidget);
+      expect(find.text('Outstanding Liabilities'), findsOneWidget);
+      expect(find.text('Net Assets'), findsOneWidget);
+      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.pumpAndSettle();
       expect(find.text('cat-rent'), findsOneWidget);
       expect(find.text('cat-food'), findsOneWidget);
       await tester.drag(find.byType(ListView), const Offset(0, -400));
@@ -73,11 +78,13 @@ void main() {
       expect(find.text('Monthly'), findsOneWidget);
       expect(find.text('Weekly'), findsOneWidget);
 
-      await tester.drag(find.byType(ListView), const Offset(0, 400));
+      await tester.drag(find.byType(ListView), const Offset(0, 700));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Previous month'));
       await tester.pumpAndSettle();
       expect(find.text('2026-11'), findsOneWidget);
+      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.pumpAndSettle();
       expect(find.text('No expenses recorded for this month.'), findsOneWidget);
     },
   );
