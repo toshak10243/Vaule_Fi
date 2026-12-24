@@ -2,6 +2,7 @@ import 'dart:io';
 
 import '../../features/budgets/data/encrypted_budget_goal_store.dart';
 import '../../features/clients_projects/data/encrypted_client_project_store.dart';
+import '../../features/pending_payments/data/encrypted_pending_payment_store.dart';
 import '../../features/receipts/data/encrypted_receipt_blob_store.dart';
 import '../../features/recurring/data/encrypted_recurring_transaction_store.dart';
 import '../../features/receipts/data/encrypted_receipt_store.dart';
@@ -23,6 +24,7 @@ class FinanceStorageSession {
     required this.bankCardStore,
     required this.budgetGoalStore,
     required this.clientProjectStore,
+    required this.pendingPaymentStore,
     required this.recurringStore,
   });
 
@@ -34,6 +36,7 @@ class FinanceStorageSession {
   final EncryptedBankCardStore bankCardStore;
   final EncryptedBudgetGoalStore budgetGoalStore;
   final EncryptedClientProjectStore clientProjectStore;
+  final EncryptedPendingPaymentStore pendingPaymentStore;
   final EncryptedRecurringTransactionStore recurringStore;
   bool _closed = false;
 
@@ -48,6 +51,7 @@ class FinanceStorageSession {
     bankCardStore.close();
     budgetGoalStore.close();
     clientProjectStore.close();
+    pendingPaymentStore.close();
     recurringStore.close();
   }
 }
@@ -73,6 +77,8 @@ class FinanceStorageBootstrap {
   File get budgetsDbFile => File('${_directory.path}/budgets.db');
   File get clientsProjectsDbFile =>
       File('${_directory.path}/clients_projects.db');
+  File get pendingPaymentsDbFile =>
+      File('${_directory.path}/pending_payments.db');
   File get recurringDbFile => File('${_directory.path}/recurring.db');
   Directory get receiptBlobsDir =>
       Directory('${_directory.path}/receipt_blobs');
@@ -85,6 +91,7 @@ class FinanceStorageBootstrap {
         await vaultDbFile.exists() ||
         await budgetsDbFile.exists() ||
         await clientsProjectsDbFile.exists() ||
+        await pendingPaymentsDbFile.exists() ||
         await recurringDbFile.exists();
     final keyHex = await _keyManager.getOrCreateKey(
       databaseExists: existingAny,
@@ -98,6 +105,7 @@ class FinanceStorageBootstrap {
     EncryptedBankCardStore? bankCardStore;
     EncryptedBudgetGoalStore? budgetGoalStore;
     EncryptedClientProjectStore? clientProjectStore;
+    EncryptedPendingPaymentStore? pendingPaymentStore;
     try {
       targetStore = EncryptedTargetStore.open(
         file: targetsDbFile,
@@ -119,6 +127,10 @@ class FinanceStorageBootstrap {
         file: clientsProjectsDbFile,
         keyHex: keyHex,
       );
+      pendingPaymentStore = EncryptedPendingPaymentStore.open(
+        file: pendingPaymentsDbFile,
+        keyHex: keyHex,
+      );
       final recurringStore = EncryptedRecurringTransactionStore.open(
         file: recurringDbFile,
         keyHex: keyHex,
@@ -135,9 +147,11 @@ class FinanceStorageBootstrap {
         bankCardStore: bankCardStore,
         budgetGoalStore: budgetGoalStore,
         clientProjectStore: clientProjectStore,
+        pendingPaymentStore: pendingPaymentStore,
         recurringStore: recurringStore,
       );
     } catch (_) {
+      pendingPaymentStore?.close();
       clientProjectStore?.close();
       budgetGoalStore?.close();
       bankCardStore?.close();
