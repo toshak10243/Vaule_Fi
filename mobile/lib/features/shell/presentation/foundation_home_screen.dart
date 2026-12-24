@@ -167,6 +167,12 @@ class FoundationHomeScreen extends ConsumerWidget {
                 icon: const Icon(Icons.work_outline),
                 label: const Text('Clients & Projects'),
               ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => context.push(AppRoutes.recurring),
+                icon: const Icon(Icons.repeat_outlined),
+                label: const Text('Recurring Transactions'),
+              ),
             ],
           ),
         ),

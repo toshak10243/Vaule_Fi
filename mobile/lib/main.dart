@@ -14,6 +14,7 @@ import 'core/storage/secure_key_store.dart';
 import 'features/budgets/presentation/budgets_goals_screen.dart';
 import 'features/clients_projects/presentation/clients_projects_screen.dart';
 import 'features/receipts/data/receipt_providers.dart';
+import 'features/recurring/presentation/recurring_transactions_screen.dart';
 import 'features/security/data/guarded_finance_repository.dart';
 import 'features/security/data/guarded_target_repository.dart';
 import 'features/security/presentation/app_lock_controller.dart';
@@ -60,6 +61,9 @@ Future<void> main() async {
           ),
           clientProjectStoreProvider.overrideWithValue(
             storageSession.clientProjectStore,
+          ),
+          recurringStoreProvider.overrideWithValue(
+            storageSession.recurringStore,
           ),
         ],
         child: const ValuFiApp(),
