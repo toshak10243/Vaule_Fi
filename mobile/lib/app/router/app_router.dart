@@ -8,6 +8,8 @@ import '../../features/auth/presentation/otp_verification_screen.dart';
 import '../../features/auth/presentation/passkey_enrollment_screen.dart';
 import '../../features/boot/presentation/boot_screen.dart';
 import '../../features/analytics/presentation/analytics_screen.dart';
+import '../../features/budgets/presentation/budgets_goals_screen.dart';
+import '../../features/clients_projects/presentation/clients_projects_screen.dart';
 import '../../features/recurring/presentation/recurring_transactions_screen.dart';
 import '../../features/shell/presentation/foundation_home_screen.dart';
 import '../../features/targets/presentation/monthly_targets_screen.dart';
@@ -30,6 +32,8 @@ abstract final class AppRoutes {
   static const String vault = '/vault';
   static const String profile = '/profile';
   static const String lock = '/lock';
+  static const String budgets = '/budgets';
+  static const String clients = '/clients';
   static const String recurring = '/recurring';
 }
 
@@ -168,6 +172,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'lock',
         builder: (context, state) =>
             AppLockScreen(userId: authState.session?.userId ?? 'anonymous'),
+      ),
+      GoRoute(
+        path: AppRoutes.budgets,
+        name: 'budgets',
+        builder: (context, state) => BudgetsGoalsScreen(
+          userId: authState.session?.userId ?? 'anonymous',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.clients,
+        name: 'clients',
+        builder: (context, state) => ClientsProjectsScreen(
+          userId: authState.session?.userId ?? 'anonymous',
+        ),
       ),
       GoRoute(
         path: AppRoutes.recurring,

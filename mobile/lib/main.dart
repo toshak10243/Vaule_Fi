@@ -11,6 +11,8 @@ import 'core/config/app_info.dart';
 import 'core/storage/encrypted_storage_errors.dart';
 import 'core/storage/finance_storage_bootstrap.dart';
 import 'core/storage/secure_key_store.dart';
+import 'features/budgets/presentation/budgets_goals_screen.dart';
+import 'features/clients_projects/presentation/clients_projects_screen.dart';
 import 'features/receipts/data/receipt_providers.dart';
 import 'features/recurring/presentation/recurring_transactions_screen.dart';
 import 'features/security/data/guarded_finance_repository.dart';
@@ -53,6 +55,12 @@ Future<void> main() async {
           receiptKeyHexProvider.overrideWithValue(storageSession.receiptKeyHex),
           bankCardRepositoryProvider.overrideWithValue(
             storageSession.bankCardStore,
+          ),
+          budgetGoalStoreProvider.overrideWithValue(
+            storageSession.budgetGoalStore,
+          ),
+          clientProjectStoreProvider.overrideWithValue(
+            storageSession.clientProjectStore,
           ),
           recurringStoreProvider.overrideWithValue(
             storageSession.recurringStore,
