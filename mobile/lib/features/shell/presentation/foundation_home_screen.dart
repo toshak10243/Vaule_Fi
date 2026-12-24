@@ -157,6 +157,18 @@ class FoundationHomeScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
+                onPressed: () => context.push(AppRoutes.budgets),
+                icon: const Icon(Icons.savings_outlined),
+                label: const Text('Budgets & Savings Goals'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => context.push(AppRoutes.clients),
+                icon: const Icon(Icons.work_outline),
+                label: const Text('Clients & Projects'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
                 onPressed: () => context.push(AppRoutes.pendingPayments),
                 icon: const Icon(Icons.pending_actions_outlined),
                 label: const Text('Pending Payments'),
