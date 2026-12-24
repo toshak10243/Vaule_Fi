@@ -9,6 +9,7 @@ import '../../features/auth/presentation/passkey_enrollment_screen.dart';
 import '../../features/boot/presentation/boot_screen.dart';
 import '../../features/analytics/presentation/analytics_screen.dart';
 import '../../features/budgets/presentation/budgets_goals_screen.dart';
+import '../../features/clients_projects/presentation/clients_projects_screen.dart';
 import '../../features/shell/presentation/foundation_home_screen.dart';
 import '../../features/targets/presentation/monthly_targets_screen.dart';
 import '../../features/profile/presentation/connected_profile_screen.dart';
@@ -31,6 +32,7 @@ abstract final class AppRoutes {
   static const String profile = '/profile';
   static const String lock = '/lock';
   static const String budgets = '/budgets';
+  static const String clients = '/clients';
 }
 
 /// Pure route-guard predicate used by GoRouter and unit tests.
@@ -173,6 +175,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.budgets,
         name: 'budgets',
         builder: (context, state) => BudgetsGoalsScreen(
+          userId: authState.session?.userId ?? 'anonymous',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.clients,
+        name: 'clients',
+        builder: (context, state) => ClientsProjectsScreen(
           userId: authState.session?.userId ?? 'anonymous',
         ),
       ),
