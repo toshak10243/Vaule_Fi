@@ -173,6 +173,12 @@ class FoundationHomeScreen extends ConsumerWidget {
                 icon: const Icon(Icons.pending_actions_outlined),
                 label: const Text('Pending Payments'),
               ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => context.push(AppRoutes.recurring),
+                icon: const Icon(Icons.repeat_outlined),
+                label: const Text('Recurring Transactions'),
+              ),
             ],
           ),
         ),
