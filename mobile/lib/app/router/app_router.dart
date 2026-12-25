@@ -13,6 +13,7 @@ import '../../features/clients_projects/presentation/clients_projects_screen.dar
 import '../../features/pending_payments/presentation/pending_payments_screen.dart';
 import '../../features/recurring/presentation/recurring_transactions_screen.dart';
 import '../../features/shell/presentation/foundation_home_screen.dart';
+import '../../features/workspaces/presentation/workspaces_screen.dart';
 import '../../features/targets/presentation/monthly_targets_screen.dart';
 import '../../features/profile/presentation/connected_profile_screen.dart';
 import '../../features/security/presentation/app_lock_controller.dart';
@@ -37,6 +38,7 @@ abstract final class AppRoutes {
   static const String clients = '/clients';
   static const String pendingPayments = '/pending-payments';
   static const String recurring = '/recurring';
+  static const String workspaces = '/workspaces';
 }
 
 /// Pure route-guard predicate used by GoRouter and unit tests.
@@ -202,6 +204,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => RecurringTransactionsScreen(
           userId: authState.session?.userId ?? 'anonymous',
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.workspaces,
+        name: 'workspaces',
+        builder: (context, state) =>
+            WorkspacesScreen(userId: authState.session?.userId ?? 'anonymous'),
       ),
     ],
   );
