@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:valufi_mobile/core/finance/currency.dart';
-import 'package:valufi_mobile/core/finance/money.dart';
-import 'package:valufi_mobile/features/receipt_ocr/domain/receipt_ocr_models.dart';
-import 'package:valufi_mobile/features/receipt_ocr/presentation/receipt_ocr_screen.dart';
-import 'package:valufi_mobile/features/security/data/locked_access_guard.dart';
+import 'package:valufi_app/core/finance/currency.dart';
+import 'package:valufi_app/core/finance/money.dart';
+import 'package:valufi_app/features/receipt_ocr/domain/receipt_ocr_models.dart';
+import 'package:valufi_app/features/receipt_ocr/presentation/receipt_ocr_screen.dart';
+import 'package:valufi_app/features/security/data/locked_access_guard.dart';
 
 void main() {
   const parser = DeterministicReceiptOcrParser();
@@ -171,7 +171,10 @@ Total Amount: Rs. 320.50
       expect(find.text('Fresh Mart'), findsOneWidget);
       expect(find.text('299.50'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('receipt_ocr_confirm_btn')));
+      final confirmBtn = find.byKey(const Key('receipt_ocr_confirm_btn'));
+      await tester.ensureVisible(confirmBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(confirmBtn);
       await tester.pumpAndSettle();
 
       expect(confirmed, isNotNull);
