@@ -173,7 +173,7 @@ class DeterministicInsightsEngine {
                 : InsightSeverity.info);
       final message = net.isNegative
           ? 'Expenses exceeded income by ${net.abs()}. Current net savings rate is $savingsRatePct%.'
-          : 'You retained $net (${savingsRatePct}% of ${totalIncome} income).';
+          : 'You retained $net ($savingsRatePct% of $totalIncome income).';
       insights.add(
         FinancialInsight(
           id: 'local-savings-summary',

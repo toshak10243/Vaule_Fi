@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:valufi_mobile/core/finance/clock.dart';
-import 'package:valufi_mobile/core/finance/money.dart';
-import 'package:valufi_mobile/features/insights/domain/insights_models.dart';
-import 'package:valufi_mobile/features/transactions/domain/finance_models.dart';
+import 'package:valufi_app/core/finance/clock.dart';
+import 'package:valufi_app/core/finance/money.dart';
+import 'package:valufi_app/features/insights/domain/insights_models.dart';
+import 'package:valufi_app/features/transactions/domain/finance_models.dart';
 
 class _FakeExternalInsightsProvider implements ExternalInsightsProvider {
   int callCount = 0;
@@ -41,7 +41,7 @@ FinanceTransaction _tx({
     kind: kind,
     channel: PaymentChannel.digital,
     amount: Money.fromMinor(minorUnits),
-    date: const LocalDate(2026, 12, 1),
+    date: LocalDate(2026, 12, 1),
   );
 }
 
