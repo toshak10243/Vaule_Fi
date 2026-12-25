@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:valufi/core/finance/clock.dart';
-import 'package:valufi/core/finance/money.dart';
-import 'package:valufi/features/reports/domain/advanced_reports_models.dart';
-import 'package:valufi/features/transactions/data/finance_repository.dart';
-import 'package:valufi/features/transactions/domain/finance_models.dart';
+import 'package:valufi_app/core/finance/clock.dart';
+import 'package:valufi_app/core/finance/money.dart';
+import 'package:valufi_app/features/reports/domain/advanced_reports_models.dart';
+import 'package:valufi_app/features/transactions/data/finance_repository.dart';
+import 'package:valufi_app/features/transactions/domain/finance_models.dart';
 
 void main() {
   const userId = 'user-1';
@@ -11,7 +11,7 @@ void main() {
 
   InMemoryFinanceRepository seedRepo() {
     final repo = InMemoryFinanceRepository();
-    repo.createAccount(
+    repo.saveAccount(
       FinanceAccount(
         id: 'acc-bank',
         userId: userId,
@@ -20,7 +20,7 @@ void main() {
         openingBalance: Money.zero(),
       ),
     );
-    repo.createAccount(
+    repo.saveAccount(
       FinanceAccount(
         id: 'acc-cash',
         userId: userId,
@@ -29,7 +29,7 @@ void main() {
         openingBalance: Money.zero(),
       ),
     );
-    repo.createCategory(
+    repo.saveCategory(
       const FinanceCategory(
         id: 'cat-salary',
         userId: userId,
@@ -37,7 +37,7 @@ void main() {
         kind: TransactionKind.income,
       ),
     );
-    repo.createCategory(
+    repo.saveCategory(
       const FinanceCategory(
         id: 'cat-food',
         userId: userId,
@@ -45,7 +45,7 @@ void main() {
         kind: TransactionKind.expense,
       ),
     );
-    repo.createCategory(
+    repo.saveCategory(
       const FinanceCategory(
         id: 'cat-rent',
         userId: userId,
@@ -53,7 +53,7 @@ void main() {
         kind: TransactionKind.expense,
       ),
     );
-    repo.createCategory(
+    repo.saveCategory(
       const FinanceCategory(
         id: 'cat-transfer',
         userId: userId,
@@ -63,7 +63,7 @@ void main() {
     );
 
     // Previous month (November 2026)
-    repo.recordTransaction(
+    repo.saveTransaction(
       FinanceTransaction(
         id: 'tx-nov-inc',
         userId: userId,
@@ -72,10 +72,10 @@ void main() {
         kind: TransactionKind.income,
         channel: PaymentChannel.digital,
         amount: Money.fromMinor(400000), // 4000.00
-        date: const LocalDate(2026, 11, 5),
+        date: LocalDate(2026, 11, 5),
       ),
     );
-    repo.recordTransaction(
+    repo.saveTransaction(
       FinanceTransaction(
         id: 'tx-nov-exp',
         userId: userId,
@@ -84,12 +84,12 @@ void main() {
         kind: TransactionKind.expense,
         channel: PaymentChannel.digital,
         amount: Money.fromMinor(150000), // 1500.00
-        date: const LocalDate(2026, 11, 10),
+        date: LocalDate(2026, 11, 10),
       ),
     );
 
     // Current month (December 2026)
-    repo.recordTransaction(
+    repo.saveTransaction(
       FinanceTransaction(
         id: 'tx-dec-inc',
         userId: userId,
@@ -98,10 +98,10 @@ void main() {
         kind: TransactionKind.income,
         channel: PaymentChannel.digital,
         amount: Money.fromMinor(500050), // 5000.50
-        date: const LocalDate(2026, 12, 1),
+        date: LocalDate(2026, 12, 1),
       ),
     );
-    repo.recordTransaction(
+    repo.saveTransaction(
       FinanceTransaction(
         id: 'tx-dec-rent',
         userId: userId,
@@ -110,10 +110,10 @@ void main() {
         kind: TransactionKind.expense,
         channel: PaymentChannel.digital,
         amount: Money.fromMinor(150000), // 1500.00
-        date: const LocalDate(2026, 12, 5),
+        date: LocalDate(2026, 12, 5),
       ),
     );
-    repo.recordTransaction(
+    repo.saveTransaction(
       FinanceTransaction(
         id: 'tx-dec-food',
         userId: userId,
@@ -122,10 +122,10 @@ void main() {
         kind: TransactionKind.expense,
         channel: PaymentChannel.cash,
         amount: Money.fromMinor(50025), // 500.25
-        date: const LocalDate(2026, 12, 12),
+        date: LocalDate(2026, 12, 12),
       ),
     );
-    repo.recordTransaction(
+    repo.saveTransaction(
       FinanceTransaction(
         id: 'tx-dec-xfer',
         userId: userId,
@@ -135,7 +135,7 @@ void main() {
         kind: TransactionKind.transfer,
         channel: PaymentChannel.digital,
         amount: Money.fromMinor(100000), // 1000.00 internal transfer
-        date: const LocalDate(2026, 12, 8),
+        date: LocalDate(2026, 12, 8),
       ),
     );
     return repo;
@@ -199,9 +199,9 @@ void main() {
       repository: repo,
       userId: userId,
       filter: ReportPeriodFilter.custom(
-        range: const DateRange(
-          start: LocalDate(2026, 12, 10),
-          end: LocalDate(2026, 12, 20),
+        range: DateRange(
+          startInclusive: LocalDate(2026, 12, 10),
+          endExclusive: LocalDate(2026, 12, 20),
         ),
       ),
     );

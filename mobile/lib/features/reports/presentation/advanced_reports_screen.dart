@@ -26,7 +26,7 @@ class _AdvancedReportsScreenState extends ConsumerState<AdvancedReportsScreen> {
   late int _selectedMonth;
   DateRange? _customRange;
   bool _includeComparison = true;
-  bool _isLoading = false;
+  final bool _isLoading = false;
 
   @override
   void initState() {
@@ -51,7 +51,11 @@ class _AdvancedReportsScreenState extends ConsumerState<AdvancedReportsScreen> {
         );
       case ReportPeriodType.custom:
         final range =
-            _customRange ?? DateRange.forMonth(_selectedYear, _selectedMonth);
+            _customRange ??
+            ReportPeriodFilter.monthly(
+              year: _selectedYear,
+              month: _selectedMonth,
+            ).range;
         return ReportPeriodFilter.custom(range: range);
     }
   }
@@ -66,14 +70,14 @@ class _AdvancedReportsScreenState extends ConsumerState<AdvancedReportsScreen> {
           ? null
           : DateTimeRange(
               start: DateTime(
-                _customRange!.start.year,
-                _customRange!.start.month,
-                _customRange!.start.day,
+                _customRange!.startInclusive.year,
+                _customRange!.startInclusive.month,
+                _customRange!.startInclusive.day,
               ),
               end: DateTime(
-                _customRange!.end.year,
-                _customRange!.end.month,
-                _customRange!.end.day,
+                _customRange!.endExclusive.year,
+                _customRange!.endExclusive.month,
+                _customRange!.endExclusive.day,
               ),
             ),
     );
@@ -81,12 +85,16 @@ class _AdvancedReportsScreenState extends ConsumerState<AdvancedReportsScreen> {
     setState(() {
       _periodType = ReportPeriodType.custom;
       _customRange = DateRange(
-        start: LocalDate(
+        startInclusive: LocalDate(
           picked.start.year,
           picked.start.month,
           picked.start.day,
         ),
-        end: LocalDate(picked.end.year, picked.end.month, picked.end.day),
+        endExclusive: LocalDate(
+          picked.end.year,
+          picked.end.month,
+          picked.end.day,
+        ).addDays(1),
       );
     });
   }

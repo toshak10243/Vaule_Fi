@@ -24,12 +24,21 @@ class ReportPeriodFilter {
     required int month,
     bool includePreviousPeriod = false,
   }) {
-    final range = DateRange.forMonth(year, month);
+    DateRange monthRange(int y, int m) {
+      final nextY = m == 12 ? y + 1 : y;
+      final nextM = m == 12 ? 1 : m + 1;
+      return DateRange(
+        startInclusive: LocalDate(y, m, 1),
+        endExclusive: LocalDate(nextY, nextM, 1),
+      );
+    }
+
+    final range = monthRange(year, month);
     DateRange? comparison;
     if (includePreviousPeriod) {
       final prevYear = month == 1 ? year - 1 : year;
       final prevMonth = month == 1 ? 12 : month - 1;
-      comparison = DateRange.forMonth(prevYear, prevMonth);
+      comparison = monthRange(prevYear, prevMonth);
     }
     return ReportPeriodFilter(
       type: ReportPeriodType.monthly,
@@ -43,13 +52,13 @@ class ReportPeriodFilter {
     bool includePreviousPeriod = false,
   }) {
     final range = DateRange(
-      start: LocalDate(year, 1, 1),
-      end: LocalDate(year, 12, 31),
+      startInclusive: LocalDate(year, 1, 1),
+      endExclusive: LocalDate(year + 1, 1, 1),
     );
     final comparison = includePreviousPeriod
         ? DateRange(
-            start: LocalDate(year - 1, 1, 1),
-            end: LocalDate(year - 1, 12, 31),
+            startInclusive: LocalDate(year - 1, 1, 1),
+            endExclusive: LocalDate(year, 1, 1),
           )
         : null;
     return ReportPeriodFilter(
