@@ -23,10 +23,7 @@ export interface PrimaryLoginResponse {
 export type AuditOutcome = "success" | "denied" | "failure";
 
 export type ConsumerUserStatus =
-  | "pending_verification"
-  | "active"
-  | "disabled"
-  | "deletion_pending";
+  "pending_verification" | "active" | "disabled" | "deletion_pending";
 
 export interface AdminDashboardMetrics {
   total_consumer_users: number;
