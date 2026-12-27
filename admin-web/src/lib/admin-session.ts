@@ -38,8 +38,8 @@ export function isAllowedOrigin(
 }
 
 const ROLE_ALLOWLIST: Record<AdminRole, readonly string[]> = {
-  super_admin: ["/dashboard", "/admins", "/audit"],
-  support_admin: ["/dashboard"],
+  super_admin: ["/dashboard", "/admins", "/audit", "/users"],
+  support_admin: ["/dashboard", "/users"],
   audit_viewer: ["/dashboard", "/audit"],
 };
 

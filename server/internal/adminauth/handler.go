@@ -37,6 +37,9 @@ func (h *Handler) RegisterRoutes(apiV1 *gin.RouterGroup) {
 	protected.GET("/me", h.Me)
 	protected.POST("/auth/logout", h.Logout)
 	protected.POST("/users", RequireRole(RoleSuperAdmin), h.ProvisionAdminHandler)
+	protected.GET("/dashboard/metrics", RequireRole(RoleSuperAdmin, RoleSupportAdmin, RoleAuditViewer), h.DashboardMetricsHandler)
+	protected.GET("/audit-events", RequireRole(RoleSuperAdmin, RoleAuditViewer), h.ListAuditEventsHandler)
+	protected.GET("/consumer-users", RequireRole(RoleSuperAdmin, RoleSupportAdmin), h.ListConsumerUsersHandler)
 }
 
 func (h *Handler) bodyLimited(next gin.HandlerFunc) gin.HandlerFunc {
